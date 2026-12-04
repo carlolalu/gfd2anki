@@ -10,11 +10,15 @@ from pathlib import Path
 
 import pymupdf
 
+FIRST_DICT_PAGE = 11
+LAST_DICT_PAGE = 167
+
 
 def extract_pdf_text(pdf_path: Path) -> str:
     """Return the concatenated plain text of all pages in *pdf_path*."""
     parts: list[str] = []
     with pymupdf.open(pdf_path) as doc:
+        doc.select(range(FIRST_DICT_PAGE, LAST_DICT_PAGE))
         for page in doc:
             text = page.get_text()
             if text:

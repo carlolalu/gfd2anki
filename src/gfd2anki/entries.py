@@ -10,3 +10,7 @@ class BasicEntry:
     ipa: str
     greek_sentence: str
     english_sentence: str
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "BasicEntry":
+        return cls(**d)

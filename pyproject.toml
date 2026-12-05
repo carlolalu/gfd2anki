@@ -6,9 +6,10 @@ readme = "README.md"
 authors = [
     { name = "carlolalu", email = "83809021+carlolalu@users.noreply.github.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.11"
 dependencies = [
     "pymupdf>=2.2",
+    "tts>=0.22.0",
 ]
 
 [project.scripts]

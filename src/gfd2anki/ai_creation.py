@@ -3,10 +3,25 @@
 from __future__ import annotations
 
 import io
+from pathlib import Path
 
 import soundfile as sf
 import torch
 from TTS.api import TTS
+
+cache_dir = Path(".cache")
+
+
+def download_greek_piper_model() -> Path:
+    """Download the Greek Piper JOY voice model into the local cache if missing."""
+    piper_cache_dir = cache_dir / "piper"
+    piper_cache_dir.mkdir(parents=True, exist_ok=True)
+
+    from piper_tts.download_voices import download_voice
+
+    voice_name = "el_GR-joy-medium"
+    resolved_voice_name = download_voice(voice_name, piper_cache_dir)
+    return piper_cache_dir / f"{resolved_voice_name}.onnx"
 
 
 def synthesize_ogg_bytes(tts_api: TTS, text: str) -> bytes:

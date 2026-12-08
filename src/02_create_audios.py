@@ -8,7 +8,7 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
-import gfd2anki.ai_creation as ai
+import gfd2anki.ai_audio as ai
 from gfd2anki.entries import BasicEntry
 
 

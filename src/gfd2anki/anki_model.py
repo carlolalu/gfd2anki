@@ -28,17 +28,29 @@ FIELDS = [
     {"name": "english_sentence_audio"},
 ]
 
+CSS = """
+.card {
+  font-family: arial;
+  font-size: 20px;
+  text-align: center;
+}
+
+.word {
+  font-size: 26px;
+}
+""".strip()
+
 EN_TO_GR_TEMPLATE = {
     "name": "EN -> GR",
     "qfmt": """
 {{image}}
-<div>{{english_word}}</div>
+<div class="word">{{english_word}}</div>
 <div>{{english_word_audio}}</div>
 """.strip(),
     "afmt": """
 {{FrontSide}}
 <hr id="answer">
-<div>{{greek_word}}</div>
+<div class="word">{{greek_word}}</div>
 <div>{{greek_word_audio}}</div>
 <div>Rank: {{frequency_rank}}</div>
 <div>IPA: {{ipa}}</div>
@@ -54,13 +66,13 @@ GR_TO_EN_TEMPLATE = {
     "name": "GR -> EN",
     "qfmt": """
 {{image}}
-<div>{{greek_word}}</div>
+<div class="word">{{greek_word}}</div>
 <div>{{greek_word_audio}}</div>
 """.strip(),
     "afmt": """
 {{FrontSide}}
 <hr id="answer">
-<div>{{english_word}}</div>
+<div class="word">{{english_word}}</div>
 <div>{{english_word_audio}}</div>
 <div>Rank: {{frequency_rank}}</div>
 <div>IPA: {{ipa}}</div>
@@ -80,6 +92,7 @@ def build_model() -> genanki.Model:
         "Greek Frequency Dictionary",
         fields=FIELDS,
         templates=[EN_TO_GR_TEMPLATE, GR_TO_EN_TEMPLATE],
+        css=CSS,
     )
 
 

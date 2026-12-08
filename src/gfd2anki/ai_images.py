@@ -30,7 +30,7 @@ def get_diffusion_pipeline() -> StableDiffusionXLPipeline:
     return pipeline
 
 
-def gen_basic_image(
+def gen_basic_image_from(
     basic_entry: BasicEntry,
     num_inference_steps: int,
     pipeline: StableDiffusionXLPipeline,
@@ -86,3 +86,14 @@ def gen_basic_image(
 
     prompt = f"simple illustration symbolizing {basic_entry.english_word}, no text"
     return get_image(prompt, num_inference_steps)
+
+
+def gen_basic_image(prompt: str, num_inference_steps: int) -> Image.Image:
+    pipeline = get_diffusion_pipeline()
+    return pipeline(
+        prompt,
+        num_inference_steps=num_inference_steps,
+        height=512,
+        width=512,
+        guidance_scale=0.0,
+    ).images[0]

@@ -50,7 +50,7 @@ def create_images_for_entries(
     processed_count = 0
     for entry in entries:
         print(f"Processing entry number {entry.frequency_rank}")
-        image = ai.gen_basic_image(entry, 4, pipeline)
+        image = ai.gen_basic_image_from(entry, 4, pipeline)
         image.save(
             output_dir_path / f"image-{entry.frequency_rank}.jpg",
             format="JPEG",

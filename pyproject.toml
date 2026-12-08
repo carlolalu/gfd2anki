@@ -6,9 +6,12 @@ readme = "README.md"
 authors = [
     { name = "carlolalu", email = "83809021+carlolalu@users.noreply.github.com" }
 ]
-requires-python = ">=3.14"
+requires-python = ">=3.11"
 dependencies = [
+    "coqui-tts[codec,languages]>=0.28.0",
     "pymupdf>=2.2",
+    "torch>=2.15.0",
+    "torchaudio>=2.11.1",
 ]
 
 [project.scripts]

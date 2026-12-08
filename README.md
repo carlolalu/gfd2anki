@@ -44,6 +44,8 @@ inspected and re-run independently.
 | 0 | `src/00_extract_pdf_text.py` | Dictionary PDF | Raw extracted text file |
 | 1 | `src/01_parse_json_entries.py` | Raw extracted text | JSON file of `BasicEntry` records |
 | 2 | `src/02_create_audios.py` | Entries JSON | Audio files (`.ogg`) for the deck |
+| 3 | `src/03_create_images.py` | Entries JSON | Image files (`.jpg`) for the deck |
+| 4 | `src/04_create_anki_package.py` | Entries JSON (+ optional audio/images) | Anki deck package (`.apkg`) |
 
 Each entry produced by step 1 contains:
 
@@ -85,14 +87,20 @@ uv sync
 Then run the steps in order. Use `--help` to see the current arguments for each script:
 
 ```bash
-# 1. Extract the raw text from your copy of the dictionary PDF
+# 0. Extract the raw text from your copy of the dictionary PDF
 uv run python src/00_extract_pdf_text.py --help
 
-# 2. Parse the raw text into structured JSON entries
+# 1. Parse the raw text into structured JSON entries
 uv run python src/01_parse_json_entries.py --help
 
-# 3. Generate audio for the entries
+# 2. Generate audio for the entries
 uv run python src/02_create_audios.py --help
+
+# 3. Generate images for the entries
+uv run python src/03_create_images.py --help
+
+# 4. Build the Anki package
+uv run python src/04_create_anki_package.py --help
 ```
 
 Run each script with the arguments shown by `--help`. Adjust paths to taste;

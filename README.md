@@ -82,26 +82,24 @@ cd gfd2anki
 uv sync
 ```
 
-Then run the steps in order:
+Then run the steps in order. Use `--help` to see the current arguments for each script:
 
 ```bash
 # 1. Extract the raw text from your copy of the dictionary PDF
-uv run python src/00_extract_pdf_text.py --input <path/to/dictionary.pdf> \
-    --output <build/extracted.txt>
+uv run python src/00_extract_pdf_text.py --help
 
 # 2. Parse the raw text into structured JSON entries
-uv run python src/01_parse_json_entries.py --input <build/extracted.txt> \
-    --output <build/entries.json>
+uv run python src/01_parse_json_entries.py --help
 
 # 3. Generate audio for the entries
-uv run python src/02_create_audios.py --input <build/entries.json> \
-    --output-dir <build/audio/>
+uv run python src/02_create_audios.py --help
 ```
 
-Adjust the paths to taste; intermediate files under a `build/` directory are a
-convenient convention and already covered by `.gitignore`. Since the intermediate
-files contain the publisher's copyrighted content, **never publish them** — your
-purchased PDF and the generated artifacts belong only on your local disk.
+Run each script with the arguments shown by `--help`. Adjust paths to taste;
+intermediate files under a `build/` directory are a convenient convention and
+already covered by `.gitignore`. Since the intermediate files contain the
+publisher's copyrighted content, **never publish them** — your purchased PDF and
+the generated artifacts belong only on your local disk.
 
 ## Roadmap
 

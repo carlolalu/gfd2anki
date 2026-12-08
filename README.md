@@ -7,7 +7,9 @@ IPA transcription and example sentences, and is enriched with generated **audio*
 Built for the Greek Frequency Dictionary series published by
 [MostUsedWords](https://mostusedwords.com/) — see the [disclaimer](#disclaimer) below.
 
-> **Status:** work in progress. 
+> **Status:** the core pipeline is already functional end-to-end. There is still room for quality improvements (see [Roadmap](#roadmap)).
+
+New to Python/command-line tools? See [Setup and run (beginner-friendly)](#setup-and-run-beginner-friendly).
 
 ## Disclaimer
 
@@ -27,9 +29,8 @@ This repository contains only the code of the pipeline itself.
 ## Why
 
 Learning a language from a frequency dictionary is terribly effective, but a plain PDF is a
-terrible study tool: 
-no spaced repetition, no audio, no way to drill the example
-sentences, no images to stimulate the visual memory. 
+terrible study tool: no spaced repetition, no audio, no way to drill the example
+sentences, no images to stimulate the visual memory.
 This project converts the dictionary into the Anki format,
 so that the data can actually be *used* for daily practice instead of sitting in a document.
 
@@ -61,8 +62,9 @@ Parsing is deliberately strict: ranks must be sequential, Greek words must conta
 Greek characters, English sentences must be English, and malformed input aborts with
 a descriptive error rather than silently producing a broken deck.
 
-Audio generation uses [Coqui TTS](https://github.com/coqui-ai/TTS): a dedicated Greek
-VITS model for the Greek side and the multilingual XTTS v2 model for English.
+Audio generation uses local TTS models: [Piper](https://github.com/OHF-Voice/piper1-gpl)
+with the Greek JOY voice for Greek text, and [Coqui TTS](https://github.com/coqui-ai/TTS)
+(`tts_models/en/ljspeech/glow-tts`) for English text.
 
 ## Prerequisites
 
@@ -72,7 +74,7 @@ VITS model for the Greek side and the multilingual XTTS v2 model for English.
   MostUsedWords — it is not included in this repository and must not be
   (see [Disclaimer](#disclaimer)),
 - [Anki](https://apps.ankiweb.net/) to import and study the finished deck,
-- a GPU is optional: TTS falls back to CPU automatically.
+- a GPU is optional: TTS/image generation fall back to CPU automatically (slower).
 
 ## Usage
 
@@ -109,10 +111,72 @@ already covered by `.gitignore`. Since the intermediate files contain the
 publisher's copyrighted content, **never publish them** — your purchased PDF and
 the generated artifacts belong only on your local disk.
 
+## Setup and run (beginner-friendly)
+
+<details>
+<summary>Click to expand step-by-step instructions</summary>
+
+### 1. Install the required tools
+
+- Install [uv](https://docs.astral.sh/uv/). `uv` manages Python and project dependencies for you.
+- Install [Anki](https://apps.ankiweb.net/) if you want to study the final deck.
+- Make sure you have your own legally purchased copy of the dictionary PDF on your computer.
+
+### 2. Download this project
+
+Open a terminal and run:
+
+```bash
+git clone https://github.com/carlolalu/gfd2anki.git
+cd gfd2anki
+```
+
+If you downloaded the project as a ZIP instead of using Git, unzip it and open a terminal inside the project folder.
+
+### 3. Install Python dependencies
+
+Run:
+
+```bash
+uv sync
+```
+
+This creates a local environment for the project.
+
+### 4. Run the pipeline step by step
+
+Each script has a `--help` option that shows the exact arguments it expects:
+
+```bash
+uv run python src/00_extract_pdf_text.py --help
+```
+
+Run the steps in order (0 -> 1 -> 2 -> 3 -> omega). A simple convention is to put generated files in a `build/` folder, for example:
+
+- `build/extracted.txt` (step 0 output)
+- `build/entries.json` (step 1 output)
+- `build/audio/` (step 2 output)
+- `build/images/` (step 3 output)
+- `build/deck.apkg` (omega output)
+
+The exact command depends on your PDF/pages and chosen paths, so always check `--help` first.
+
+### 5. Import the deck into Anki
+
+Open the generated `.apkg` file with Anki (double-click it, or use Anki's import feature).
+
+### Important notes
+
+- Do **not** publish or share the PDF, extracted text, JSON files, generated audio/images, or `.apkg` deck.
+- The first run may download model files (TTS/image models) and can take a while.
+- If you don't have a GPU, the pipeline can still run on CPU, but image/audio generation will be slower.
+
+</details>
+
 ## Third-party models and attribution
 
-This project can use third-party TTS models to generate audio locally. Model files
-and generated audio are not included in this repository.
+This project can use third-party TTS/image models to generate media locally. Model files
+and generated media are not included in this repository.
 
 ### Greek TTS (Piper)
 
@@ -122,6 +186,9 @@ and generated audio are not included in this repository.
 - Project: https://github.com/Efs-O/Gemma4GR
 - Attribution: "JOY Greek voice — Gemma4GR project, CC BY-NC 4.0"
 
+If you redistribute the JOY model files, comply with the
+CC BY-NC 4.0 terms (attribution and non-commercial use).
+
 ### English TTS (Coqui TTS)
 
 - **Coqui TTS** library: [MPL-2.0](https://github.com/coqui-ai/TTS/blob/dev/LICENSE.txt)
@@ -129,13 +196,17 @@ and generated audio are not included in this repository.
   (license listed as MPL in the Coqui model registry)
 - Coqui model registry/licenses: https://github.com/coqui-ai/TTS/blob/dev/TTS/.models.json
 
+If you change the Coqui model, check the selected model's license/terms in the
+Coqui model registry before redistributing model files.
+
 ## Roadmap
 
-- [ ] Finish audio generation and batch it over all entries
-- [ ] Extract and attach dictionary images to entries
-- [ ] Enrich entries with further grammar information
-- [ ] Export the final deck as an importable `.apkg`
-- [ ] Reproducible end-to-end run script
+The core pipeline is already functional end-to-end (PDF -> parsed entries -> audio/images -> `.apkg`).
+
+Possible improvements:
+
+- [ ] **Richer verb grammar info**: add a dedicated verb-grammar field (e.g. conjugation/augment/stem notes) by enriching entries manually from a personal/legal Babiniotis reference.
+- [ ] **Better image prompts**: generate more concrete image anchors/prompts (instead of simple templates) using a local instruction model (e.g. a small Ministral/Mistral-class model), then feed those prompts into the image-generation step.
 
 ## Notes
 

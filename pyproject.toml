@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.11"
 dependencies = [
     "coqui-tts[codec,languages]>=0.28.0",
+    "piper-tts>=1.9.0",
     "pymupdf>=2.2",
     "torch>=2.15.0",
     "torchaudio>=2.11.1",

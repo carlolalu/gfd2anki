@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import io
+import wave
 from pathlib import Path
 
 import soundfile as sf
 import torch
+from piper_tts import PiperVoice
 from TTS.api import TTS
 
 cache_dir = Path(".cache")
@@ -24,17 +26,14 @@ def download_greek_piper_model() -> Path:
     return piper_cache_dir / f"{resolved_voice_name}.onnx"
 
 
-def synthesize_ogg_bytes(tts_api: TTS, text: str) -> bytes:
-    """Synthesize *text* to OGG/Vorbis audio bytes.
+def load_greek_piper_voice(model_path: Path) -> PiperVoice:
+    """Load a Piper voice model from a local .onnx path."""
+    return PiperVoice.load(str(model_path))
 
-    The intermediate WAV is generated in memory (no temporary file on disk).
-    """
-    wav_buffer = io.BytesIO()
-    tts_api.tts_to_file(text=text, file_path=wav_buffer)
 
-    # Reset the buffer cursor to the initial position
+def wav_buffer_to_ogg_bytes(wav_buffer: io.BytesIO) -> bytes:
+    """Convert a WAV audio buffer to OGG/Vorbis bytes."""
     wav_buffer.seek(0)
-
     wav_data, sample_rate = sf.read(wav_buffer)
 
     ogg_buffer = io.BytesIO()
@@ -48,10 +47,19 @@ def synthesize_ogg_bytes(tts_api: TTS, text: str) -> bytes:
     return ogg_buffer.getvalue()
 
 
-def get_greek_tts_api() -> TTS:
-    """Return a TTS API configured for Greek speech synthesis."""
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    return TTS("tts_models/ell/fairseq/vits").to(device)
+def synthesize_english_ogg_bytes(tts_api: TTS, *, english_text: str) -> bytes:
+    """Synthesize English text to OGG/Vorbis audio bytes."""
+    wav_buffer = io.BytesIO()
+    tts_api.tts_to_file(text=english_text, file_path=wav_buffer)
+    return wav_buffer_to_ogg_bytes(wav_buffer)
+
+
+def synthesize_greek_ogg_bytes(voice: PiperVoice, *, greek_text: str) -> bytes:
+    """Synthesize Greek text to OGG/Vorbis audio bytes."""
+    wav_buffer = io.BytesIO()
+    with wave.open(wav_buffer, "wb") as wav_file:
+        voice.synthesize_wav(greek_text, wav_file)
+    return wav_buffer_to_ogg_bytes(wav_buffer)
 
 
 def get_english_tts_api() -> TTS:

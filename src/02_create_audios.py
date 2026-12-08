@@ -134,7 +134,8 @@ def create_audios_for_entries(
     output_dir_path: Path,
 ) -> int:
     """Generate audio files for each entry and return the number of entries processed."""
-    greek_tts = ai.get_greek_tts_api()
+    greek_model_path = ai.download_greek_piper_model()
+    greek_voice = ai.load_greek_piper_voice(greek_model_path)
     english_tts = ai.get_english_tts_api()
 
     processed_count = 0
@@ -143,16 +144,20 @@ def create_audios_for_entries(
         rank = entry.frequency_rank
 
         (output_dir_path / f"greek-word-{rank}.ogg").write_bytes(
-            ai.synthesize_ogg_bytes(greek_tts, entry.greek_word)
+            ai.synthesize_greek_ogg_bytes(greek_voice, greek_text=entry.greek_word)
         )
         (output_dir_path / f"greek-sentence-{rank}.ogg").write_bytes(
-            ai.synthesize_ogg_bytes(greek_tts, entry.greek_sentence)
+            ai.synthesize_greek_ogg_bytes(greek_voice, greek_text=entry.greek_sentence)
         )
         (output_dir_path / f"english-word-{rank}.ogg").write_bytes(
-            ai.synthesize_ogg_bytes(english_tts, entry.english_word)
+            ai.synthesize_english_ogg_bytes(
+                english_tts, english_text=entry.english_word
+            )
         )
         (output_dir_path / f"english-sentence-{rank}.ogg").write_bytes(
-            ai.synthesize_ogg_bytes(english_tts, entry.english_sentence)
+            ai.synthesize_english_ogg_bytes(
+                english_tts, english_text=entry.english_sentence
+            )
         )
 
         processed_count += 1

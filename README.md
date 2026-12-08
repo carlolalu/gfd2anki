@@ -45,7 +45,7 @@ inspected and re-run independently.
 | 1 | `src/01_parse_json_entries.py` | Raw extracted text | JSON file of `BasicEntry` records |
 | 2 | `src/02_create_audios.py` | Entries JSON | Audio files (`.ogg`) for the deck |
 | 3 | `src/03_create_images.py` | Entries JSON | Image files (`.jpg`) for the deck |
-| 4 | `src/04_create_anki_package.py` | Entries JSON (+ optional audio/images) | Anki deck package (`.apkg`) |
+| omega | `src/OMEGA_create_anki_package.py` | Entries JSON (+ optional audio/images) | Anki deck package (`.apkg`) |
 
 Each entry produced by step 1 contains:
 
@@ -99,8 +99,8 @@ uv run python src/02_create_audios.py --help
 # 3. Generate images for the entries
 uv run python src/03_create_images.py --help
 
-# 4. Build the Anki package
-uv run python src/04_create_anki_package.py --help
+# omega. Build the Anki package
+uv run python src/OMEGA_create_anki_package.py --help
 ```
 
 Run each script with the arguments shown by `--help`. Adjust paths to taste;

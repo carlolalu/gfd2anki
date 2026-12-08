@@ -101,6 +101,26 @@ already covered by `.gitignore`. Since the intermediate files contain the
 publisher's copyrighted content, **never publish them** — your purchased PDF and
 the generated artifacts belong only on your local disk.
 
+## Third-party models and attribution
+
+This project can use third-party TTS models to generate audio locally. Model files
+and generated audio are not included in this repository.
+
+### Greek TTS (Piper)
+
+- **JOY Greek voice** (`el_GR-joy-medium`) — Chara Kaltsou / Gemma4GR project
+- License: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)
+- Source: https://huggingface.co/Efso/joy-greek-tts
+- Project: https://github.com/Efs-O/Gemma4GR
+- Attribution: "JOY Greek voice — Gemma4GR project, CC BY-NC 4.0"
+
+### English TTS (Coqui TTS)
+
+- **Coqui TTS** library: [MPL-2.0](https://github.com/coqui-ai/TTS/blob/dev/LICENSE.txt)
+- Default model used by this project: `tts_models/en/ljspeech/glow-tts`
+  (license listed as MPL in the Coqui model registry)
+- Coqui model registry/licenses: https://github.com/coqui-ai/TTS/blob/dev/TTS/.models.json
+
 ## Roadmap
 
 - [ ] Finish audio generation and batch it over all entries

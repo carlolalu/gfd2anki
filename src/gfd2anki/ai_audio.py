@@ -12,6 +12,7 @@ from piper_tts import PiperVoice
 from TTS.api import TTS
 
 cache_dir = Path(".cache")
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def download_greek_piper_model() -> Path:
@@ -28,7 +29,7 @@ def download_greek_piper_model() -> Path:
 
 def load_greek_piper_voice(model_path: Path) -> PiperVoice:
     """Load a Piper voice model from a local .onnx path."""
-    return PiperVoice.load(str(model_path))
+    return PiperVoice.load(str(model_path), use_cuda=(DEVICE == "cuda"))
 
 
 def wav_buffer_to_ogg_bytes(wav_buffer: io.BytesIO) -> bytes:
@@ -64,5 +65,4 @@ def synthesize_greek_ogg_bytes(voice: PiperVoice, *, greek_text: str) -> bytes:
 
 def get_english_tts_api() -> TTS:
     """Return a TTS API configured for English speech synthesis."""
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    return TTS("tts_models/en/ljspeech/glow-tts").to(device)
+    return TTS("tts_models/en/ljspeech/glow-tts").to(DEVICE)

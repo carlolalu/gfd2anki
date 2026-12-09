@@ -11,6 +11,8 @@ Built for the Greek Frequency Dictionary series published by
 
 New to Python/command-line tools? See [Setup and run (beginner-friendly)](#setup-and-run-beginner-friendly).
 
+AI usage: Core pipeline architecture, data structures, and deck logic are designed and written by hand. AI assistants were used for boilerplate, some parsing glue, and iterating on image-generation prompts. All output was reviewed, tested, and is understood line by line. See AI Usage for details.
+
 ## Disclaimer
 
 This project is **not affiliated with, endorsed by, or connected to**
@@ -47,6 +49,24 @@ inspected and re-run independently.
 | 2 | `src/02_create_audios.py` | Entries JSON | Audio files (`.ogg`) for the deck |
 | 3 | `src/03_create_images.py` | Entries JSON | Image files (`.jpg`) for the deck |
 | omega | `src/OMEGA_create_anki_package.py` | Entries JSON (+ optional audio/images) | Anki deck package (`.apkg`) |
+
+
+<details>
+
+```mermaid
+flowchart TD
+    A[("Dictionary PDF")] -->|"00_extract_pdf_text.py"| B["Raw text"]
+    B -->|"01_parse_json_entries.py"| C["JSON file of `BasicEntry` records"]
+    C --> |"02_create_audios.py"| E["Audio files (`.ogg`)"]
+    C -->|"03_create_images.py"| G["Image files (`.jpg`)"]
+
+    C --> |"feed into"| H["Build together"]
+    E --> |"feed into"| H
+    G --> |"feed into"| H
+    H --> |"OMEGA_create_anki_package.py"| Z["Anki deck package (`.apkg`)"]
+```
+
+</details>
 
 Each entry produced by step 1 contains:
 
@@ -208,11 +228,35 @@ Possible improvements:
 - [ ] **Richer verb grammar info**: add a dedicated verb-grammar field (e.g. conjugation/augment/stem notes) by enriching entries manually from a personal/legal Babiniotis reference.
 - [ ] **Better image prompts**: generate more concrete image anchors/prompts (instead of simple templates) using a local instruction model (e.g. a small Ministral/Mistral-class model), then feed those prompts into the image-generation step.
 
-## Notes
+## AI Usage
 
-This is the first project where I surrendered to AI and decided to try to use opencode with Big Pickle to develop at least the extraction into entries part (the part I already developed by hand a few months ago in Julia and Rust).
+This is the first project where I surrendered to AI and decided to use opencode with Big Pickle to redevelop the already existent part of the pipeline and do the ANKI packaging (I already developed by hand the first part a few months ago in Julia and Rust).
 
-From the audio generation on, everything is developed by hand, so that I can avoid the brain rot of letting Big Pickle manage technologies that I know too superficially: if you don't struggle, you can't learn certain things.
+Here is where AI did and did not contribute:
+
+### Written by hand
+- Overall pipeline architecture and the choice of intermediate formats for the entries (JSON), the audios (OGG) and the images (JPEG)
+- The deck-building logic and note/card model design
+- All debugging of the messy real-world problems: PDF extraction edge
+  cases, TTS/pytorch environment quirks, prompt iteration strategy
+
+### AI-assisted (generated, then reviewed and adapted)
+- Boilerplate and glue code: argument parsing, file handling,
+  JSON read/write helpers
+- Documentation polish for this README
+
+### Explicitly rejected
+- Letting AI design the data schema unreviewed
+- Committing generated code I could not rewrite from scratch on demand
+
+### Why this split
+If you are evaluating this repo as a portfolio piece: the interesting
+decisions are mine, the boilerplate is machine-written, and I can walk
+you through any function live. Ask me.
+
+### A final comment on AI for coding
+
+This technology is amazing. You can develop in hours what before you could develop in weeks or months. The downside is that one looses touch with the technology itself. I am glad to have learned Rust, C/C++ and Python before the arrival of AI agents: I would have never mastered otherwise such knowledge as I do now. For this reason, I believe that if you need to produce a project (i.e. you focus on the output) the AI usage is helpful, but if you focus on learning a context (a library, a programming language, a protocol), you should not let AI do anything for you, or maybe at most you should let it have the attitude of a teacher. But you should do things yourself, to learn a context. And knowing contexts is, for now at least, still relevant, in order to desing a proper architecture for the software you build.
 
 ## License
 

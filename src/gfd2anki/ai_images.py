@@ -65,26 +65,26 @@ def gen_basic_image_from(
         ).images[0]
 
     if is_adjective(basic_entry.part_of_speech):
-        prompt = f"simple illustration of a {basic_entry.english_word} object, no text"
+        prompt = f"representation of a {basic_entry.english_word} object, no text"
         return get_image(prompt, num_inference_steps)
 
     if is_noun(basic_entry.part_of_speech):
-        prompt = f"simple illustration of the {basic_entry.english_word}, no text"
+        prompt = f"representation of the {basic_entry.english_word}, no text"
         return get_image(prompt, num_inference_steps)
 
     if is_verb(basic_entry.part_of_speech):
         prompt = (
-            f"simple illustration of someone {basic_entry.english_word}ing, no text"
+            f"representation of someone {basic_entry.english_word}ing, no text"
         )
         return get_image(prompt, num_inference_steps)
 
     if is_adverb(basic_entry.part_of_speech):
         prompt = (
-            f"simple illustration of a {basic_entry.english_word} done action, no text"
+            f"representation of a {basic_entry.english_word} done action, no text"
         )
         return get_image(prompt, num_inference_steps)
 
-    prompt = f"simple illustration symbolizing {basic_entry.english_word}, no text"
+    prompt = f"representation symbolizing {basic_entry.english_word}, no text"
     return get_image(prompt, num_inference_steps)
 
 

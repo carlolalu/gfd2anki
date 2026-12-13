@@ -38,11 +38,12 @@
 
 ## Code change workflow
 - When asked to implement changes, write the code.
-- After writing/editing code, automatically run `ruff` in this order:
+- After writing/editing code, remind the user to run `ruff` in this order:
   1. `ruff format ...`
   2. `ruff check ...`
-- Do **not** auto-fix lint issues (do not use `ruff check --fix` unless the user explicitly asks).
-- If `ruff check` reports issues, explain the issues and the possible fixes clearly, then ask the user whether they want you to implement those fixes.
+- Do **not** run `ruff` yourself (neither `ruff format` nor `ruff check`).
+- Do **not** auto-fix lint issues (do not suggest `ruff check --fix` unless the user explicitly asks).
+- If the user shares `ruff check` output, explain the issues and the possible fixes clearly, then ask the user whether they want you to implement those fixes.
 - Keep changes minimal and consistent with existing project structure and style.
 
 ## Agent working rules

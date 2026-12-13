@@ -16,3 +16,33 @@ class BasicEntry:
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> BasicEntry:
         return cls(**data)
+
+
+@dataclass(slots=True)
+class Entry(BasicEntry):
+    article: str
+    full_form: str
+
+    @classmethod
+    def from_dict(cls, data: dict[str, object]) -> Entry:
+        return cls(**data)
+
+    @classmethod
+    def from_basic_entry(
+        cls,
+        entry: BasicEntry,
+        *,
+        article: str,
+        full_form: str,
+    ) -> Entry:
+        return cls(
+            frequency_rank=entry.frequency_rank,
+            greek_word=entry.greek_word,
+            english_word=entry.english_word,
+            part_of_speech=entry.part_of_speech,
+            ipa=entry.ipa,
+            greek_sentence=entry.greek_sentence,
+            english_sentence=entry.english_sentence,
+            article=article,
+            full_form=full_form,
+        )

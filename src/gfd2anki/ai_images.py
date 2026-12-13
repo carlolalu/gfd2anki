@@ -7,6 +7,7 @@ from diffusers import StableDiffusionXLPipeline
 from PIL import Image
 
 from gfd2anki.entries import BasicEntry
+from gfd2anki.part_of_speech import is_adjective, is_adverb, is_noun, is_verb
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -37,24 +38,6 @@ def gen_basic_image_from(
 ) -> Image.Image:
     """Generate a simple illustrative image for a dictionary entry."""
 
-    def is_adjective(part_of_speech: str) -> bool:
-        return "adj" in part_of_speech
-
-    def is_noun(part_of_speech: str) -> bool:
-        parts_of_speech = [
-            token.strip()
-            for part in part_of_speech.split(";")
-            for token in part.split("/")
-        ]
-        noun_markers = {"m", "f", "n", "mpl", "fpl", "npl"}
-        return any(part in noun_markers for part in parts_of_speech)
-
-    def is_verb(part_of_speech: str) -> bool:
-        return "vb" in part_of_speech
-
-    def is_adverb(part_of_speech: str) -> bool:
-        return "adv" in part_of_speech
-
     def get_image(prompt: str, num_inference_steps: int) -> Image.Image:
         return pipeline(
             prompt,
@@ -73,15 +56,11 @@ def gen_basic_image_from(
         return get_image(prompt, num_inference_steps)
 
     if is_verb(basic_entry.part_of_speech):
-        prompt = (
-            f"representation of someone {basic_entry.english_word}ing, no text"
-        )
+        prompt = f"representation of someone {basic_entry.english_word}ing, no text"
         return get_image(prompt, num_inference_steps)
 
     if is_adverb(basic_entry.part_of_speech):
-        prompt = (
-            f"representation of a {basic_entry.english_word} done action, no text"
-        )
+        prompt = f"representation of a {basic_entry.english_word} done action, no text"
         return get_image(prompt, num_inference_steps)
 
     prompt = f"representation symbolizing {basic_entry.english_word}, no text"

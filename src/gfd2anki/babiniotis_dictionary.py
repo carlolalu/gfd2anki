@@ -2,9 +2,23 @@
 
 from __future__ import annotations
 
+import sys
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
+
+import pymupdf
 
 from gfd2anki import greek_text_processing as greek
+
+
+@dataclass(frozen=True)
+class CornerGuideWord:
+    """Guide word found in a page corner of a Babiniotis letter section."""
+
+    word: str
+    corner: Literal["l", "r"]
+    page_index: int
 
 
 class BabiniotisDictionary:
@@ -41,6 +55,8 @@ class BabiniotisDictionary:
             "Ψ": (1976, 1994),
             "Ω": (1994, 2002),
         }
+        self.index_words_by_letter: dict[str, list[CornerGuideWord]] = {}
+        self.__build_index_words()
 
     def page_range_for_letter(self, letter: str) -> tuple[int, int]:
         """Return the (start, end_exclusive) 0-based page range for *letter*."""
@@ -59,3 +75,211 @@ class BabiniotisDictionary:
 
         initial = greek.get_text_without_diacritics(normalized[0]).upper()
         return self.page_range_for_letter(initial)
+
+    def __build_index_words(self) -> None:
+        """Build a per-letter index of upper-corner guide words.
+
+        At least one corner guide word is expected on the topmost header band of
+        every page in a letter section except the first page of that section. If
+        one side is missing, a warning is printed to stderr.
+        """
+        self.index_words_by_letter = {letter: [] for letter in self.letter_page_ranges}
+
+        with pymupdf.open(self.pdf_path) as doc:
+            for letter, (start_index, end_index) in self.letter_page_ranges.items():
+                # The first page of each letter section has no upper-corner guide words.
+                for page_index in range(start_index + 1, end_index):
+                    page = doc.load_page(page_index)
+                    header_line = self._get_top_header_line(page)
+                    raw_left_word, raw_right_word = (
+                        self._extract_corner_guide_words_from_line(
+                            header_line, page.rect
+                        )
+                    )
+
+                    if raw_left_word is None and raw_right_word is None:
+                        raise ValueError(
+                            "Missing both corner guide words "
+                            f"(letter={letter!r}, page_index={page_index})"
+                        )
+
+                    if raw_left_word is None:
+                        print(
+                            "Warning: missing left corner guide word "
+                            f"(letter={letter!r}, page_index={page_index})",
+                            file=sys.stderr,
+                        )
+                    if raw_right_word is None:
+                        print(
+                            "Warning: missing right corner guide word "
+                            f"(letter={letter!r}, page_index={page_index})",
+                            file=sys.stderr,
+                        )
+
+                    # Normalize immediately so lookups do not repeat normalization.
+                    if raw_left_word is not None:
+                        normalized_left_word = (
+                            greek.get_text_without_diacritics(
+                                greek.get_greek_nfc_normalised(raw_left_word)
+                            )
+                            .casefold()
+                            .strip()
+                        )
+                        self.index_words_by_letter[letter].append(
+                            CornerGuideWord(
+                                word=normalized_left_word,
+                                corner="l",
+                                page_index=page_index,
+                            )
+                        )
+
+                    if raw_right_word is not None:
+                        normalized_right_word = (
+                            greek.get_text_without_diacritics(
+                                greek.get_greek_nfc_normalised(raw_right_word)
+                            )
+                            .casefold()
+                            .strip()
+                        )
+                        self.index_words_by_letter[letter].append(
+                            CornerGuideWord(
+                                word=normalized_right_word,
+                                corner="r",
+                                page_index=page_index,
+                            )
+                        )
+
+    def _get_top_header_line(self, page: pymupdf.Page) -> dict[str, object]:
+        """Return a synthetic line containing spans from the top page-header band.
+
+        PyMuPDF coordinates use a bbox ``(x0, y0, x1, y1)`` where ``x0,y0`` is the
+        top left point and ``x1, y1`` is the right down one. The ``y`` axis grows
+        downward from the top of the page (smaller ``y0`` means visually higher on
+        the page).
+
+        A PyMuPDF "line" is one text-line object (its spans share one line position
+        within one block/column). On two-column pages, the header may be split into
+        different lines/blocks at the same vertical level: for example the left guide
+        word in the left column and the page number/right guide word in the right
+        column. A "band" here means all non-empty lines whose top coordinate ``y0``
+        falls within a small tolerance of the minimum ``y0`` on the page, i.e. the same
+        visual header row across columns. We merge spans from that band so extraction
+        can see both corner guide words.
+        """
+        data = page.get_text("dict")
+        blocks = data.get("blocks", [])
+        if not isinstance(blocks, list):
+            raise TypeError("Unexpected PyMuPDF page structure: missing blocks list")
+
+        lines: list[dict[str, object]] = []
+        for block in blocks:
+            if not isinstance(block, dict):
+                continue
+            block_lines = block.get("lines", [])
+            if not isinstance(block_lines, list):
+                continue
+            for line in block_lines:
+                if not isinstance(line, dict):
+                    continue
+                spans = line.get("spans", [])
+                if not isinstance(spans, list):
+                    continue
+                line_text = "".join(
+                    str(span.get("text", ""))
+                    for span in spans
+                    if isinstance(span, dict)
+                ).strip()
+                if line_text:
+                    lines.append(line)
+
+        if not lines:
+            raise ValueError("No non-empty lines found on page")
+
+        lines_with_bbox: list[dict[str, object]] = []
+        for line in lines:
+            bbox = line.get("bbox")
+            if isinstance(bbox, (list, tuple)) and len(bbox) == 4:
+                lines_with_bbox.append(line)
+        if not lines_with_bbox:
+            raise ValueError("No non-empty lines with a valid bbox found on page")
+
+        # y0 = bbox[1] is the top edge of a line; smaller y0 means higher on the page.
+        upper_most_y = min(float(line["bbox"][1]) for line in lines_with_bbox)  # type: ignore[index]
+        header_lines = [
+            line
+            for line in lines_with_bbox
+            if abs(float(line["bbox"][1]) - upper_most_y) < 6.0  # type: ignore[index]
+        ]
+
+        header_spans: list[dict[str, object]] = []
+        for line in header_lines:
+            spans = line.get("spans", [])
+            if not isinstance(spans, list):
+                continue
+            for span in spans:
+                if isinstance(span, dict):
+                    header_spans.append(span)
+
+        # Return a synthetic "line" so existing span-based extraction can consume it.
+        return {"bbox": (0.0, upper_most_y, 0.0, 0.0), "spans": header_spans}
+
+    def _extract_corner_guide_words_from_line(
+        self, line: dict[str, object], page_bound: pymupdf.Rect
+    ) -> tuple[str | None, str | None]:
+        """Return raw (left, right) corner guide words from a header line.
+
+        The page number is the centered numeric token on the same line; it is not a
+        guide word and is discarded. The left side is the guide word for the first
+        entry on the page, and the right side is the guide word for the last entry.
+        """
+        spans = line.get("spans", [])
+        if not isinstance(spans, list):
+            return None, None
+
+        span_items: list[dict[str, object]] = []
+        for span in spans:
+            if not isinstance(span, dict):
+                continue
+            text = str(span.get("text", ""))
+            if not text.strip():
+                continue
+            bbox = span.get("bbox")
+            if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+                continue
+            span_items.append(span)
+
+        span_items.sort(key=lambda span: float(span["bbox"][0]))  # type: ignore[index]
+
+        span_items_without_digits_and_trademark = [
+            span
+            for span in span_items
+            if not any(
+                char.isdigit() or char == "®"
+                for char in str(span.get("text", "")).strip()
+            )
+        ]
+
+        if not span_items_without_digits_and_trademark:
+            return None, None
+
+        if len(span_items_without_digits_and_trademark) > 1:
+            left_part, right_part = (
+                str(span_items_without_digits_and_trademark[0].get("text", "")),
+                str(span_items_without_digits_and_trademark[-1].get("text", "")),
+            )
+            return left_part, right_part
+        else:
+            span = span_items_without_digits_and_trademark[0]
+            bbox = span.get("bbox")
+            if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+                return None, None
+            x0_span, x1_span = bbox[0], bbox[2]
+
+            is_left_corner = abs(x0_span - page_bound.x0) > abs(x1_span - page_bound.x1)
+
+            if is_left_corner:
+                left_part = str(span.get("text", ""))
+                return left_part, None
+            else:
+                right_part = str(span.get("text", ""))
+                return None, right_part

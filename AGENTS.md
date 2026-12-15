@@ -14,8 +14,7 @@
 - Follow the project disclaimer in `README.md`.
 
 ## Repository layout
-- `src/00_extract_pdf_text.py` — PDF -> raw extracted text
-- `src/01_parse_json_entries.py` — raw text -> structured JSON entries (`BasicEntry` records)
+- `src/01_parse_json_entries.py` — PDF -> structured JSON entries (`BasicEntry` records)
 - `src/02_create_audios.py` — entries JSON -> audio files (`.ogg`)
 - `src/03_...` - entries JSON -> image files (`.jpg`)
 - `src/04_...` - entries JSON + images + audios -> ANKI package (`.apkg`)

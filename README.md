@@ -44,8 +44,7 @@ inspected and re-run independently.
 
 | Step | Script | Input | Output |
 | --- | --- | --- | --- |
-| 0 | `src/00_extract_pdf_text.py` | Dictionary PDF | Raw extracted text file |
-| 1 | `src/01_parse_json_entries.py` | Raw extracted text | JSON file of `BasicEntry` records |
+| 1 | `src/01_parse_json_entries.py` | Dictionary PDF | JSON file of `BasicEntry` records |
 | 2 | `src/02_create_audios.py` | Entries JSON | Audio files (`.ogg`) for the deck |
 | 3 | `src/03_create_images.py` | Entries JSON | Image files (`.jpg`) for the deck |
 | omega | `src/OMEGA_create_anki_package.py` | Entries JSON (+ optional audio/images) | Anki deck package (`.apkg`) |
@@ -55,8 +54,7 @@ inspected and re-run independently.
 
 ```mermaid
 flowchart TD
-    A[("Dictionary PDF")] -->|"00_extract_pdf_text.py"| B["Raw text"]
-    B -->|"01_parse_json_entries.py"| C["JSON file of `BasicEntry` records"]
+    A[("Dictionary PDF")] -->|"01_parse_json_entries.py"| C["JSON file of `BasicEntry` records"]
     C --> |"02_create_audios.py"| E["Audio files (`.ogg`)"]
     C -->|"03_create_images.py"| G["Image files (`.jpg`)"]
 
@@ -109,10 +107,7 @@ uv sync
 Then run the steps in order. Use `--help` to see the current arguments for each script:
 
 ```bash
-# 0. Extract the raw text from your copy of the dictionary PDF
-uv run python src/00_extract_pdf_text.py --help
-
-# 1. Parse the raw text into structured JSON entries
+# 1. Extract and parse the dictionary PDF into structured JSON entries
 uv run python src/01_parse_json_entries.py --help
 
 # 2. Generate audio for the entries
@@ -171,9 +166,8 @@ Each script has a `--help` option that shows the exact arguments it expects:
 uv run python src/00_extract_pdf_text.py --help
 ```
 
-Run the steps in order (0 -> 1 -> 2 -> 3 -> omega). A simple convention is to put generated files in a `build/` folder, for example:
+Run the steps in order (1 -> 2 -> 3 -> omega). A simple convention is to put generated files in a `build/` folder, for example:
 
-- `build/extracted.txt` (step 0 output)
 - `build/entries.json` (step 1 output)
 - `build/audio/` (step 2 output)
 - `build/images/` (step 3 output)

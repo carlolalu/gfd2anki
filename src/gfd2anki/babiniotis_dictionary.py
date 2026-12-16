@@ -159,6 +159,64 @@ class BabiniotisDictionary:
             },
         }
 
+    def extract_verb_morphology(self, verb: str) -> str:
+        """Extract morphology for *verb* from the Babiniotis dictionary text."""
+        searched_word = greek.get_greek_nfc_normalised(verb).strip()
+        if not searched_word:
+            raise ValueError("Cannot extract morphology for an empty verb")
+
+        page_range = self.page_range_for_word(verb)
+        if page_range is None:
+            raise ValueError(
+                f"Could not determine Babiniotis page range for verb: {verb!r}"
+            )
+        start_page, end_page_exclusive = page_range
+
+        flat: list[str] = []
+        with pymupdf.open(self.pdf_path) as doc:
+            for page_index in range(start_page, end_page_exclusive):
+                page = doc.load_page(page_index)
+                for block_text in self.page_block_texts(page):
+                    flat.append(greek.get_greek_nfc_normalised(block_text))
+
+        global_haystack = "\n".join(str(item) for item in flat)
+        pattern = re.compile(rf"(?<!\S){re.escape(searched_word)}")
+        occurrences = [match.start() for match in pattern.finditer(global_haystack)]
+
+        candidates: list[str] = []
+        start_markers = (" ρ.", "μετβ.", "αμετβ.", "{")
+        end_markers = ("1.", "}")
+
+        for index, occ in enumerate(occurrences):
+            search_start = occ + len(searched_word)
+            next_occ = (
+                occurrences[index + 1]
+                if index + 1 < len(occurrences)
+                else len(global_haystack)
+            )
+
+            start_candidates = [
+                idx
+                for marker in start_markers
+                for idx in [global_haystack.find(marker, search_start, next_occ)]
+                if idx != -1
+            ]
+            if not start_candidates:
+                candidates.append("")
+                continue
+            morph_start = min(start_candidates)
+
+            end_candidates = [
+                idx + len(marker)
+                for marker in end_markers
+                for idx in [global_haystack.find(marker, morph_start, next_occ)]
+                if idx != -1
+            ]
+            morph_end = min(end_candidates) if end_candidates else next_occ
+            candidates.append(global_haystack[morph_start:morph_end].strip())
+
+        return " !NEXT_OCCURRENCE!: ".join(candidates)
+
     def __build_index_words(self, debug: bool = False) -> None:
         """Build a per-letter index of upper-corner guide words.
 

@@ -76,6 +76,16 @@ class BabiniotisDictionary:
                 f"Unsupported Babiniotis letter section: {letter!r}"
             ) from exc
 
+    @staticmethod
+    def python_page_range_to_human(page_range: tuple[int, int]) -> tuple[int, int]:
+        """Convert a 0-based [start, end_exclusive) range to 1-based [start, end]."""
+        start_index, end_index_exclusive = page_range
+        if start_index < 0 or end_index_exclusive < start_index:
+            raise ValueError(f"Invalid 0-based page range: {page_range!r}")
+        if start_index == end_index_exclusive:
+            raise ValueError(f"Empty 0-based page range: {page_range!r}")
+        return (start_index + 1, end_index_exclusive)
+
     def page_range_for_word(self, searched_word: str) -> tuple[int, int] | None:
         """Return the 0-based page range where *searched_word* is expected.
 

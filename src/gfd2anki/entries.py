@@ -22,6 +22,7 @@ class BasicEntry:
 class Entry(BasicEntry):
     article: str
     full_form: str
+    human_readable_babiniotis_page_range: tuple[int, int]
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> Entry:
@@ -34,6 +35,7 @@ class Entry(BasicEntry):
         *,
         article: str,
         full_form: str,
+        human_readable_babiniotis_page_range: tuple[int, int],
     ) -> Entry:
         return cls(
             frequency_rank=entry.frequency_rank,
@@ -45,4 +47,5 @@ class Entry(BasicEntry):
             english_sentence=entry.english_sentence,
             article=article,
             full_form=full_form,
+            human_readable_babiniotis_page_range=human_readable_babiniotis_page_range,
         )

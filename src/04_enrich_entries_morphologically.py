@@ -7,6 +7,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+from gfd2anki.babiniotis_dictionary import BabiniotisDictionary
 from gfd2anki.entries import BasicEntry, Entry
 from gfd2anki.part_of_speech import get_noun_articles
 from gfd2anki.rank_range import parse_rank_range, select_entries_for_processing
@@ -54,18 +55,29 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def build_enriched_entry(entry: BasicEntry) -> Entry:
+def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) -> Entry:
     """Build an enriched entry, filling the fields available at this stage."""
+    page_range = babiniotis.page_range_for_word(entry.greek_word)
+    if page_range is None:
+        raise ValueError(
+            "Could not determine Babiniotis page range for word "
+            f"{entry.greek_word!r} (rank {entry.frequency_rank})"
+        )
     return Entry.from_basic_entry(
         entry,
         article=get_noun_articles(entry.part_of_speech),
         full_form="",
+        human_readable_babiniotis_page_range=(
+            BabiniotisDictionary.python_page_range_to_human(page_range)
+        ),
     )
 
 
-def enrich_entries(entries: list[BasicEntry]) -> list[Entry]:
+def enrich_entries(
+    entries: list[BasicEntry], babiniotis: BabiniotisDictionary
+) -> list[Entry]:
     """Enrich entries with the morphological information available at this stage."""
-    return [build_enriched_entry(entry) for entry in entries]
+    return [build_enriched_entry(entry, babiniotis) for entry in entries]
 
 
 def main() -> None:
@@ -88,7 +100,11 @@ def main() -> None:
         args.rank_range,
         large_range_threshold=1000,
     )
-    enriched_entries = enrich_entries(selected_entries)
+
+    print("Building Babiniotis index...")
+    babiniotis = BabiniotisDictionary(babiniotis_pdf)
+
+    enriched_entries = enrich_entries(selected_entries, babiniotis)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as handle:

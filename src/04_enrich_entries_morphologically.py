@@ -144,10 +144,25 @@ def main() -> None:
         start_rank, end_rank = parse_rank_range(args.rank_range)
         range_description = f"range {start_rank},{end_rank}"
 
+    missing_page_range_count = sum(
+        1
+        for entry in enriched_entries
+        if entry.human_readable_babiniotis_page_range is None
+    )
+    verb_count = sum(1 for entry in selected_entries if is_verb(entry.part_of_speech))
+    missing_verb_morphology_count = sum(
+        1
+        for entry in enriched_entries
+        if is_verb(entry.part_of_speech) and not entry.full_form.strip()
+    )
+
     print(
         f"Enriched {len(enriched_entries)} entries ({range_description}): {output_path}"
     )
     print("Verb morphology extracted for verb entries; full_form set for verbs.")
+    print(f"Words without Babiniotis page range: {missing_page_range_count}")
+    print(f"Verbs present: {verb_count}")
+    print(f"Verbs without retrieved morphology: {missing_verb_morphology_count}")
 
 
 if __name__ == "__main__":

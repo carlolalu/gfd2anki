@@ -9,7 +9,7 @@ from pathlib import Path
 
 from gfd2anki.babiniotis_dictionary import BabiniotisDictionary
 from gfd2anki.entries import BasicEntry, Entry
-from gfd2anki.part_of_speech import get_noun_articles
+from gfd2anki.part_of_speech import get_noun_articles, is_verb
 from gfd2anki.rank_range import parse_rank_range, select_entries_for_processing
 
 
@@ -18,7 +18,7 @@ def parse_args() -> argparse.Namespace:
         description=(
             "Enrich parsed dictionary entries with morphological information. "
             "Noun articles are derived from the part of speech. Verb morphology "
-            "extraction from Babiniotis is not implemented yet."
+            "is extracted from Babiniotis."
         )
     )
     parser.add_argument(
@@ -34,7 +34,7 @@ def parse_args() -> argparse.Namespace:
         help=(
             "Path to your legally purchased copy of Babiniotis, "
             "Λεξικό της Νέας Ελληνικής Γλώσσας, 2nd edition (2002), "
-            "October 2004 reprint. Verb morphology extraction is not implemented yet."
+            "October 2004 reprint."
         ),
     )
     parser.add_argument(
@@ -63,10 +63,15 @@ def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) ->
             "Could not determine Babiniotis page range for word "
             f"{entry.greek_word!r} (rank {entry.frequency_rank})"
         )
+
+    full_form = ""
+    if is_verb(entry.part_of_speech):
+        full_form = babiniotis.extract_verb_morphology(entry.greek_word)
+
     return Entry.from_basic_entry(
         entry,
         article=get_noun_articles(entry.part_of_speech),
-        full_form="",
+        full_form=full_form,
         human_readable_babiniotis_page_range=(
             BabiniotisDictionary.python_page_range_to_human(page_range)
         ),
@@ -125,7 +130,7 @@ def main() -> None:
     print(
         f"Enriched {len(enriched_entries)} entries ({range_description}): {output_path}"
     )
-    print("Verb morphology extraction is not implemented yet; full_form is empty.")
+    print("Verb morphology extracted for verb entries; full_form set for verbs.")
 
 
 if __name__ == "__main__":

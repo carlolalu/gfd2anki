@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
@@ -59,22 +60,38 @@ def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) ->
     """Build an enriched entry, filling the fields available at this stage."""
     page_range = babiniotis.page_range_for_word(entry.greek_word)
     if page_range is None:
-        raise ValueError(
-            "Could not determine Babiniotis page range for word "
-            f"{entry.greek_word!r} (rank {entry.frequency_rank})"
+        print(
+            "Warning: could not determine Babiniotis page range for word "
+            f"{entry.greek_word!r} (rank {entry.frequency_rank})",
+            file=sys.stderr,
         )
-
-    full_form = ""
-    if is_verb(entry.part_of_speech):
-        full_form = babiniotis.extract_verb_morphology(entry.greek_word)
+        human_readable_babiniotis_page_range = None
+        full_form = ""
+        if is_verb(entry.part_of_speech):
+            print(
+                "Warning: could not extract Babiniotis morphology for verb "
+                f"{entry.greek_word!r} (rank {entry.frequency_rank})",
+                file=sys.stderr,
+            )
+    else:
+        human_readable_babiniotis_page_range = (
+            BabiniotisDictionary.python_page_range_to_human(page_range)
+        )
+        full_form = ""
+        if is_verb(entry.part_of_speech):
+            full_form = babiniotis.extract_verb_morphology(entry.greek_word)
+            if not full_form.strip():
+                print(
+                    "Warning: empty Babiniotis morphology for verb "
+                    f"{entry.greek_word!r} (rank {entry.frequency_rank})",
+                    file=sys.stderr,
+                )
 
     return Entry.from_basic_entry(
         entry,
         article=get_noun_articles(entry.part_of_speech),
         full_form=full_form,
-        human_readable_babiniotis_page_range=(
-            BabiniotisDictionary.python_page_range_to_human(page_range)
-        ),
+        human_readable_babiniotis_page_range=human_readable_babiniotis_page_range,
     )
 
 

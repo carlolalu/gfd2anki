@@ -39,7 +39,7 @@ def main() -> None:
     if not babiniotis_path.is_file():
         raise FileNotFoundError(f"Babiniotis PDF not found: {babiniotis_path}")
 
-    dictionary = BabiniotisDictionary(babiniotis_path)
+    dictionary = BabiniotisDictionary(babiniotis_path, debug=True)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as file:

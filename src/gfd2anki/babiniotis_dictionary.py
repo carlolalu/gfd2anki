@@ -32,7 +32,7 @@ class CornerGuideWord:
 class BabiniotisDictionary:
     """Helper for retrieving information from a Babiniotis dictionary PDF."""
 
-    def __init__(self, pdf_path: Path) -> None:
+    def __init__(self, pdf_path: Path, debug: bool = False) -> None:
         self.pdf_path = pdf_path
         # Human page numbers (1-based, first PDF page = 1) converted to Python 0-based indexes.
         # "ΤΟ ΛΕΞΙΚΟ" starts at the same human page as "Α" (38).
@@ -64,7 +64,7 @@ class BabiniotisDictionary:
             "Ω": (1994, 2002),
         }
         self.index_words_by_letter: dict[str, list[CornerGuideWord]] = {}
-        self.__build_index_words()
+        self.__build_index_words(debug)
 
     def page_range_for_letter(self, letter: str) -> tuple[int, int]:
         """Return the (start, end_exclusive) 0-based page range for *letter*."""
@@ -158,7 +158,7 @@ class BabiniotisDictionary:
             },
         }
 
-    def __build_index_words(self) -> None:
+    def __build_index_words(self, debug: bool = False) -> None:
         """Build a per-letter index of upper-corner guide words.
 
         At least one corner guide word is expected on the topmost header band of
@@ -180,6 +180,15 @@ class BabiniotisDictionary:
                     )
 
                     if raw_left_word is None and raw_right_word is None:
+                        if debug:
+                            self.__craft_debug_output(
+                                page=page,
+                                header_line=header_line,
+                                letter=letter,
+                                page_index=page_index,
+                                raw_left_word=raw_left_word,
+                                raw_right_word=raw_right_word,
+                            )
                         raise ValueError(
                             "Missing both corner guide words "
                             f"(letter={letter!r}, page_index={page_index})"
@@ -230,6 +239,90 @@ class BabiniotisDictionary:
                                 page_index=page_index,
                             )
                         )
+
+    def __print_debug_output(
+        self,
+        *,
+        page: pymupdf.Page,
+        header_line: dict[str, object],
+        letter: str,
+        page_index: int,
+        raw_left_word: str | None,
+        raw_right_word: str | None,
+    ) -> None:
+        """Print diagnostic details for a page with missing corner guide words.
+
+        The output is emitted only when *debug* is enabled.
+        """
+
+        page_height = float(page.rect.height)
+        y_max = page_height / 6.0
+        print(
+            "[debug] Missing both corner guide words "
+            f"(letter={letter!r}, page_index={page_index})",
+            file=sys.stderr,
+        )
+        print(
+            "[debug] Dumping non-empty page lines with "
+            f"y0 <= {y_max:.2f} (top 1/6 of page, "
+            f"page_height={page_height:.2f})",
+            file=sys.stderr,
+        )
+
+        data = page.get_text("dict")
+        lines: list[tuple[float, float, str]] = []
+        for block in data.get("blocks", []):
+            if not isinstance(block, dict):
+                continue
+            for line in block.get("lines", []):
+                if not isinstance(line, dict):
+                    continue
+                spans = line.get("spans", [])
+                if not isinstance(spans, list):
+                    continue
+                text = "".join(
+                    str(span.get("text", ""))
+                    for span in spans
+                    if isinstance(span, dict)
+                ).strip()
+                bbox = line.get("bbox")
+                if not text or not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+                    continue
+                y0, x0 = float(bbox[1]), float(bbox[0])
+                if y0 <= y_max:
+                    lines.append((y0, x0, text))
+
+        for y0, x0, text in sorted(lines, key=lambda t: (t[0], t[1])):
+            print(
+                f"[debug] y0={y0:7.2f} x0={x0:7.2f} | {text}",
+                file=sys.stderr,
+            )
+
+        header_spans = header_line.get("spans", [])
+        if isinstance(header_spans, list):
+            print(
+                "[debug] Captured header spans (synthetic top-header line):",
+                file=sys.stderr,
+            )
+            span_items: list[tuple[float, str]] = []
+            for span in header_spans:
+                if not isinstance(span, dict):
+                    continue
+                bbox = span.get("bbox")
+                if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+                    continue
+                span_items.append((float(bbox[0]), str(span.get("text", ""))))
+            for x0, text in sorted(span_items, key=lambda item: item[0]):
+                print(
+                    f"[debug]   x0={x0:7.2f} | {text!r}",
+                    file=sys.stderr,
+                )
+
+        print(
+            "[debug] Extracted corner guide words: "
+            f"left={raw_left_word!r}, right={raw_right_word!r}",
+            file=sys.stderr,
+        )
 
     def _get_top_header_line(self, page: pymupdf.Page) -> dict[str, object]:
         """Return a synthetic line containing spans from the top page-header band.

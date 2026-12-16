@@ -117,6 +117,16 @@ class BabiniotisDictionary:
             raise ValueError("Cannot determine Babiniotis page range for an empty word")
 
         initial = greek.get_text_without_diacritics(normalized_searched_word[0]).upper()
+        # Some PDF extractions confuse visually identical Greek/Latin glyphs.
+        # A common case is capital Greek Nu ('Ν', U+039D) being extracted as Latin
+        # 'V' (U+0056), e.g. "να" -> "Va" after uppercasing the initial. That makes
+        # section lookup fail because 'V' is not a Babiniotis Greek-letter section.
+        if initial == "V":
+            initial = "Ν"
+
+        if initial == "O":
+            initial = "Ο"
+
         section_start_index, _section_end_index = self.page_range_for_letter(initial)
         guide_words = self.index_words_by_letter[initial]
 

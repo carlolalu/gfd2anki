@@ -171,7 +171,10 @@ class BabiniotisDictionary:
 
     def extract_verb_morphology(self, verb: str) -> str:
         """Extract morphology for *verb* from the Babiniotis dictionary text."""
-        searched_word = greek.get_greek_nfc_normalised(verb).strip()
+        verb = greek.get_greek_nfc_normalised(verb).strip()
+        if verb.endswith("άω"):
+            verb = verb[:-2] + "ώ"
+        searched_word = verb
         if not searched_word:
             raise ValueError("Cannot extract morphology for an empty verb")
 

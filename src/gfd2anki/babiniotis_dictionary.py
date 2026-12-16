@@ -67,14 +67,75 @@ class BabiniotisDictionary:
                 f"Unsupported Babiniotis letter section: {letter!r}"
             ) from exc
 
-    def page_range_for_word(self, word: str) -> tuple[int, int]:
-        """Return the (start, end_exclusive) 0-based page range for *word*."""
-        normalized = greek.get_greek_nfc_normalised(word).strip()
-        if not normalized:
+    def page_range_for_word(self, searched_word: str) -> tuple[int, int] | None:
+        """Return the 0-based page range where *searched_word* is expected.
+
+        The range is expressed as ``(start, end_exclusive)``, using Python/page-index
+        semantics. The lookup finds the first guide word ``ceiling_guide_word`` that
+        is lexicographically >= *searched_word*.
+
+        Special cases, handled in this order:
+
+        - If no guide word is >= *searched_word*, return ``None``.
+        - If *searched_word* is the same as ``ceiling_guide_word`` and the ceiling is
+          a left-corner guide word, the word is on that page:
+          ``(p, p + 1)``.
+        - If *searched_word* is the same as ``ceiling_guide_word`` and the ceiling is
+          a right-corner guide word, the word may spill onto the next page:
+          ``(p, p + 2)``.
+
+        Otherwise *searched_word* lies between ``floor_guide_word`` (the guide word
+        immediately before the ceiling) and ``ceiling_guide_word``, so the range is
+        ``(floor.page_index, ceiling.page_index + 1)``. If the ceiling is the first
+        guide word of the letter section, the section's first page is used as the
+        floor.
+
+        Comparisons use ``greek.lexic_leq`` (diacritics/case/final-sigma normalized),
+        so "same word" ignores diacritics, case and final sigma.
+        """
+        normalized_searched_word = greek.get_greek_nfc_normalised(searched_word).strip()
+        if not normalized_searched_word:
             raise ValueError("Cannot determine Babiniotis page range for an empty word")
 
-        initial = greek.get_text_without_diacritics(normalized[0]).upper()
-        return self.page_range_for_letter(initial)
+        initial = greek.get_text_without_diacritics(normalized_searched_word[0]).upper()
+        section_start_index, _section_end_index = self.page_range_for_letter(initial)
+        guide_words = self.index_words_by_letter[initial]
+
+        # Advance while the searched word is strictly after the current guide word.
+        index = 0
+        while index < len(guide_words) and not greek.lexic_leq(
+            searched_word, guide_words[index].word
+        ):
+            index += 1
+
+        # No guide word is >= searched_word: it is after the last guide word.
+        if index >= len(guide_words):
+            return None
+
+        ceiling_guide_word = guide_words[index]
+        ceiling_page_index = ceiling_guide_word.page_index
+        ceiling_corner = ceiling_guide_word.corner
+        if ceiling_corner not in ("l", "r"):
+            raise ValueError(
+                f"Unsupported corner value {ceiling_corner!r} for guide word "
+                f"{ceiling_guide_word.word!r} (page_index={ceiling_page_index})"
+            )
+
+        searched_word_is_ceiling_word = greek.lexic_leq(
+            searched_word, ceiling_guide_word.word
+        ) and greek.lexic_leq(ceiling_guide_word.word, searched_word)
+        if searched_word_is_ceiling_word:
+            if ceiling_corner == "l":
+                return (ceiling_page_index, ceiling_page_index + 1)
+            return (ceiling_page_index, ceiling_page_index + 2)
+
+        if index == 0:
+            floor_page_index = section_start_index
+        else:
+            floor_guide_word = guide_words[index - 1]
+            floor_page_index = floor_guide_word.page_index
+
+        return (floor_page_index, ceiling_page_index + 1)
 
     def __build_index_words(self) -> None:
         """Build a per-letter index of upper-corner guide words.

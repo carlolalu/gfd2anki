@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -324,22 +325,65 @@ class BabiniotisDictionary:
             file=sys.stderr,
         )
 
-    def _get_top_header_line(self, page: pymupdf.Page) -> dict[str, object]:
-        """Return a synthetic line containing spans from the top page-header band.
+    def page_block_texts(self, page: pymupdf.Page) -> list[str]:
+        """Return body block texts in reading order.
 
-        PyMuPDF coordinates use a bbox ``(x0, y0, x1, y1)`` where ``x0,y0`` is the
-        top left point and ``x1, y1`` is the right down one. The ``y`` axis grows
-        downward from the top of the page (smaller ``y0`` means visually higher on
-        the page).
+        The header band (page number and corner guide words) is stripped. The
+        remaining text blocks are ordered as two columns: left column top-to-bottom,
+        then right column top-to-bottom. Each returned string is the plain text of
+        one block.
+        """
+        upper_most_y, header_lines = self._get_top_header_band_lines(page)
+        header_bottom = max(float(line["bbox"][3]) for line in header_lines)  # type: ignore[index]
 
-        A PyMuPDF "line" is one text-line object (its spans share one line position
-        within one block/column). On two-column pages, the header may be split into
-        different lines/blocks at the same vertical level: for example the left guide
-        word in the left column and the page number/right guide word in the right
-        column. A "band" here means all non-empty lines whose top coordinate ``y0``
-        falls within a small tolerance of the minimum ``y0`` on the page, i.e. the same
-        visual header row across columns. We merge spans from that band so extraction
-        can see both corner guide words.
+        text_blocks = [
+            block
+            for block in page.get_text("blocks")
+            # block = (x0, y0, x1, y1, text, block_no, block_type), where block_type=0 means text
+            if int(block[6]) == 0 and str(block[4]).strip()
+        ]
+        body_blocks = [
+            block
+            for block in text_blocks
+            if not (
+                float(block[1]) >= upper_most_y - 6.0
+                and float(block[3]) <= header_bottom + 1.0
+            )
+        ]
+
+        mid_x = float(page.rect.width) / 2.0
+        left = sorted(
+            [b for b in body_blocks if (float(b[0]) + float(b[2])) / 2.0 < mid_x],
+            key=lambda b: (round(float(b[1]), 1), round(float(b[0]), 1)),
+        )
+        right = sorted(
+            [b for b in body_blocks if (float(b[0]) + float(b[2])) / 2.0 >= mid_x],
+            key=lambda b: (round(float(b[1]), 1), round(float(b[0]), 1)),
+        )
+        return [self.block_text(block) for block in (*left, *right)]
+
+    def block_text(self, block: tuple[object, ...]) -> str:
+        """Return a block's plain text, forgetting span/layout information.
+
+        Expects a PyMuPDF text block tuple from ``page.get_text("blocks")``:
+        ``(x0, y0, x1, y1, text, block_no, block_type)``.
+        Line-break hyphenation is united so split words are restored.
+        """
+        text = str(block[4]).replace("\r\n", "\n").replace("\r", "\n")
+        # Soft hyphen (U+00AD) before a line break.
+        text = re.sub(r"\u00ad\s*\n\s*", "", text)
+        # ASCII hyphen used as syllabification break at end of line.
+        text = re.sub(r"(?<=\w)-[ \t]*\n[ \t]*(?=\w)", "", text, flags=re.UNICODE)
+        return re.sub(r"\s+", " ", text, flags=re.UNICODE).strip()
+
+    def _get_top_header_band_lines(
+        self, page: pymupdf.Page
+    ) -> tuple[float, list[dict[str, object]]]:
+        """Return ``(upper_most_y, header_lines)`` for the top page-header band.
+
+        A "band" means all non-empty lines whose top coordinate ``y0`` falls within
+        a small tolerance of the minimum ``y0`` on the page, i.e. the same visual
+        header row across columns.
         """
         data = page.get_text("dict")
         blocks = data.get("blocks", [])
@@ -385,6 +429,26 @@ class BabiniotisDictionary:
             for line in lines_with_bbox
             if abs(float(line["bbox"][1]) - upper_most_y) < 6.0  # type: ignore[index]
         ]
+        return upper_most_y, header_lines
+
+    def _get_top_header_line(self, page: pymupdf.Page) -> dict[str, object]:
+        """Return a synthetic line containing spans from the top page-header band.
+
+        PyMuPDF coordinates use a bbox ``(x0, y0, x1, y1)`` where ``x0,y0`` is the
+        top left point and ``x1, y1`` is the right down one. The ``y`` axis grows
+        downward from the top of the page (smaller ``y0`` means visually higher on
+        the page).
+
+        A PyMuPDF "line" is one text-line object (its spans share one line position
+        within one block/column). On two-column pages, the header may be split into
+        different lines/blocks at the same vertical level: for example the left guide
+        word in the left column and the page number/right guide word in the right
+        column. A "band" here means all non-empty lines whose top coordinate ``y0``
+        falls within a small tolerance of the minimum ``y0`` on the page, i.e. the same
+        visual header row across columns. We merge spans from that band so extraction
+        can see both corner guide words.
+        """
+        upper_most_y, header_lines = self._get_top_header_band_lines(page)
 
         header_spans: list[dict[str, object]] = []
         for line in header_lines:

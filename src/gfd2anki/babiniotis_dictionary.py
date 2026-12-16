@@ -197,7 +197,11 @@ class BabiniotisDictionary:
         start_markers = (" ρ.", "μετβ.", "αμετβ.", "{")
         end_markers = ("1.", "}")
 
+        max_candidates = 5
         for index, occ in enumerate(occurrences):
+            if len(candidates) > max_candidates:
+                break
+
             search_start = occ + len(searched_word)
             next_occ = (
                 occurrences[index + 1]

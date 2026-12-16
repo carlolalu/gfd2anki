@@ -295,6 +295,7 @@ class BabiniotisDictionary:
 
                     # Normalize immediately so lookups do not repeat normalization.
                     if raw_left_word is not None:
+                        raw_left_word = self._clean_guide_word(raw_left_word)
                         normalized_left_word = (
                             greek.get_text_without_diacritics(
                                 greek.get_greek_nfc_normalised(raw_left_word)
@@ -311,6 +312,7 @@ class BabiniotisDictionary:
                         )
 
                     if raw_right_word is not None:
+                        raw_right_word = self._clean_guide_word(raw_right_word)
                         normalized_right_word = (
                             greek.get_text_without_diacritics(
                                 greek.get_greek_nfc_normalised(raw_right_word)
@@ -460,6 +462,25 @@ class BabiniotisDictionary:
         # ASCII hyphen used as syllabification break at end of line.
         text = re.sub(r"(?<=\w)-[ \t]*\n[ \t]*(?=\w)", "", text, flags=re.UNICODE)
         return re.sub(r"\s+", " ", text, flags=re.UNICODE).strip()
+
+    def _clean_guide_word(self, word: str) -> str:
+        """Correct known Babiniotis guide-word extraction artifacts."""
+        # In this Babiniotis extraction, a consecutive double tau ("ττ") is a
+        # misread form and should be a single pi ("π").
+        cleaned = word.replace("ττ", "π").replace("ΤΤ", "Π")
+
+        # Guide words sometimes contain stray punctuation artifacts and spaces.
+        cleaned = cleaned.replace(".", "").replace("-", "").replace(" ", "")
+
+        # Page 1371 (human format)
+        if cleaned == "πέρρση":
+            cleaned = "πέραση"
+
+        # Page 546 (human format)
+        if cleaned == "ΕΛΕ":
+            cleaned = "ΕΔΕ"
+
+        return cleaned
 
     def _get_top_header_band_lines(
         self, page: pymupdf.Page

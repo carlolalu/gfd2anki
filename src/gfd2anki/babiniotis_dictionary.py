@@ -20,6 +20,14 @@ class CornerGuideWord:
     corner: Literal["l", "r"]
     page_index: int
 
+    def to_dict(self) -> dict[str, object]:
+        """Return a JSON-serializable representation of this guide word."""
+        return {
+            "word": self.word,
+            "corner": self.corner,
+            "page_index": self.page_index,
+        }
+
 
 class BabiniotisDictionary:
     """Helper for retrieving information from a Babiniotis dictionary PDF."""
@@ -136,6 +144,19 @@ class BabiniotisDictionary:
             floor_page_index = floor_guide_word.page_index
 
         return (floor_page_index, ceiling_page_index + 1)
+
+    def to_index_dict(self) -> dict[str, object]:
+        """Return a JSON-serializable representation of the built index data."""
+        return {
+            "letter_page_ranges": {
+                letter: [start_index, end_index]
+                for letter, (start_index, end_index) in self.letter_page_ranges.items()
+            },
+            "index_words_by_letter": {
+                letter: [guide_word.to_dict() for guide_word in guide_words]
+                for letter, guide_words in self.index_words_by_letter.items()
+            },
+        }
 
     def __build_index_words(self) -> None:
         """Build a per-letter index of upper-corner guide words.

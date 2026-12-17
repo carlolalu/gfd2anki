@@ -16,8 +16,9 @@
 ## Repository layout
 - `src/01_parse_json_entries.py` — PDF -> structured JSON entries (`BasicEntry` records)
 - `src/02_create_audios.py` — entries JSON -> audio files (`.ogg`)
-- `src/03_...` - entries JSON -> image files (`.jpg`)
-- `src/OMEGA_create_anki_package.py` — entries JSON + images + audios -> Anki package (`.apkg`)
+- `src/03_create_images.py` — entries JSON -> image files (`.jpg`)
+- `src/04_enrich_entries_morphologically.py` — entries JSON + Babiniotis PDF -> enriched entries JSON (`Entry` records)
+- `src/OMEGA_create_anki_package.py` — enriched entries JSON + images + audios -> Anki package (`.apkg`)
 - Pipeline is intentionally stepwise; each script consumes previous steps’ output and should remain runnable independently.
 
 ## Data/format expectations (from current pipeline)

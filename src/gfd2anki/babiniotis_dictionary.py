@@ -607,24 +607,22 @@ class BabiniotisDictionary:
         if not span_items_without_digits_and_trademark:
             return None, None
 
-        if len(span_items_without_digits_and_trademark) > 1:
-            left_part, right_part = (
-                str(span_items_without_digits_and_trademark[0].get("text", "")),
-                str(span_items_without_digits_and_trademark[-1].get("text", "")),
-            )
-            return left_part, right_part
-        else:
-            span = span_items_without_digits_and_trademark[0]
-            bbox = span.get("bbox")
-            if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
-                return None, None
-            x0_span, x1_span = bbox[0], bbox[2]
-
-            is_left_corner = abs(x0_span - page_bound.x0) > abs(x1_span - page_bound.x1)
-
-            if is_left_corner:
-                left_part = str(span.get("text", ""))
-                return left_part, None
+        left_spans: list[dict[str, object]] = []
+        right_spans: list[dict[str, object]] = []
+        for span in span_items_without_digits_and_trademark:
+            bbox = span["bbox"]  # already validated above
+            x0_span, x1_span = float(bbox[0]), float(bbox[2])
+            dist_left = abs(x0_span - page_bound.x0)
+            dist_right = abs(x1_span - page_bound.x1)
+            if dist_left <= dist_right:
+                left_spans.append(span)
             else:
-                right_part = str(span.get("text", ""))
-                return None, right_part
+                right_spans.append(span)
+
+        left_part = (
+            "".join(str(span.get("text", "")) for span in left_spans).strip() or None
+        )
+        right_part = (
+            "".join(str(span.get("text", "")) for span in right_spans).strip() or None
+        )
+        return left_part, right_part

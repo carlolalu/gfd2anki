@@ -9,19 +9,19 @@ from pathlib import Path
 import genanki
 
 from gfd2anki import anki_model
-from gfd2anki.entries import BasicEntry
+from gfd2anki.entries import Entry
 from gfd2anki.rank_range import parse_rank_range, select_entries_for_processing
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Package parsed dictionary entries and media files into an Anki .apkg deck."
+        description="Package enriched dictionary entries and media files into an Anki .apkg deck."
     )
     parser.add_argument(
         "--input",
         required=True,
         type=Path,
-        help="Path to the input JSON file produced by step 1.",
+        help="Path to the enriched input JSON file produced by step 4.",
     )
     parser.add_argument(
         "--audios-dir",
@@ -59,7 +59,7 @@ def parse_args() -> argparse.Namespace:
 
 
 def collect_media_paths(
-    entry: BasicEntry, *, images_dir: Path, audios_dir: Path
+    entry: Entry, *, images_dir: Path, audios_dir: Path
 ) -> list[str]:
     """Return the expected media file paths for an entry."""
     rank = entry.frequency_rank
@@ -90,7 +90,7 @@ def main() -> None:
 
     with open(input_path, "r", encoding="utf-8") as file:
         data = json.load(file)
-    entries = [BasicEntry.from_dict(item) for item in data]
+    entries = [Entry.from_dict(item) for item in data]
 
     selected_entries = select_entries_for_processing(
         entries,

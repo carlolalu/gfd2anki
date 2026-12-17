@@ -53,11 +53,12 @@ EN_TO_GR_TEMPLATE = {
     "afmt": """
 {{FrontSide}}
 <hr id="answer">
-<div class="word">{{article}} {{greek_word}}</div>
+<div class="word">{{greek_word}}</div>
 <div>{{greek_word_audio}}</div>
 <div>Rank: {{frequency_rank}}</div>
 <div>IPA: {{ipa}}</div>
 <div>Part of speech: {{part_of_speech}}</div>
+<div>{{article}}</div>
 <div>Babiniotis pages: {{babiniotis_page_range}}</div>
 <div>{{english_sentence}}</div>
 <div>{{english_sentence_audio}}</div>
@@ -70,7 +71,7 @@ EN_TO_GR_TEMPLATE = {
 GR_TO_EN_TEMPLATE = {
     "name": "GR -> EN",
     "qfmt": """
-<div class="word">{{article}} {{greek_word}}</div>
+<div class="word">{{greek_word}}</div>
 <div>{{greek_word_audio}}</div>
 """.strip(),
     "afmt": """
@@ -82,6 +83,7 @@ GR_TO_EN_TEMPLATE = {
 <div>Rank: {{frequency_rank}}</div>
 <div>IPA: {{ipa}}</div>
 <div>Part of speech: {{part_of_speech}}</div>
+<div>{{article}}</div>
 <div>Babiniotis pages: {{babiniotis_page_range}}</div>
 <div>{{greek_sentence}}</div>
 <div>{{greek_sentence_audio}}</div>

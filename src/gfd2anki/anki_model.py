@@ -59,10 +59,10 @@ EN_TO_GR_TEMPLATE = {
 <div>IPA: {{ipa}}</div>
 <div>Part of speech: {{part_of_speech}}</div>
 <div>Babiniotis pages: {{babiniotis_page_range}}</div>
-<div>{{greek_sentence}}</div>
-<div>{{greek_sentence_audio}}</div>
-<div>{{hint:english_sentence}}</div>
+<div>{{english_sentence}}</div>
 <div>{{english_sentence_audio}}</div>
+<div>{{hint:greek_sentence}}</div>
+<div>{{greek_sentence_audio}}</div>
 <div>{{hint:full_form_on_babiniotis}}</div>
 """.strip(),
 }
@@ -83,10 +83,10 @@ GR_TO_EN_TEMPLATE = {
 <div>IPA: {{ipa}}</div>
 <div>Part of speech: {{part_of_speech}}</div>
 <div>Babiniotis pages: {{babiniotis_page_range}}</div>
-<div>{{english_sentence}}</div>
-<div>{{english_sentence_audio}}</div>
-<div>{{hint:greek_sentence}}</div>
+<div>{{greek_sentence}}</div>
 <div>{{greek_sentence_audio}}</div>
+<div>{{hint:english_sentence}}</div>
+<div>{{english_sentence_audio}}</div>
 <div>{{hint:full_form_on_babiniotis}}</div>
 """.strip(),
 }

@@ -86,6 +86,28 @@ class BabiniotisDictionary:
             raise ValueError(f"Empty 0-based page range: {page_range!r}")
         return (start_index + 1, end_index_exclusive)
 
+    def guide_words_for_page_range(
+        self, page_range: tuple[int, int]
+    ) -> list[CornerGuideWord]:
+        """Return the guide words found on pages in a 0-based page range.
+
+        The range is ``(start, end_exclusive)``. Results are ordered by page,
+        then by corner (left before right).
+        """
+        start_page, end_page_exclusive = page_range
+        if start_page < 0 or end_page_exclusive < start_page:
+            raise ValueError(f"Invalid 0-based page range: {page_range!r}")
+
+        return sorted(
+            (
+                guide_word
+                for guide_words in self.index_words_by_letter.values()
+                for guide_word in guide_words
+                if start_page <= guide_word.page_index < end_page_exclusive
+            ),
+            key=lambda guide_word: (guide_word.page_index, guide_word.corner),
+        )
+
     def page_range_for_word(self, searched_word: str) -> tuple[int, int] | None:
         """Return the 0-based page range where *searched_word* is expected.
 

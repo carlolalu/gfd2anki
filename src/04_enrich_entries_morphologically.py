@@ -56,6 +56,30 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def format_babiniotis_search_details(
+    babiniotis: BabiniotisDictionary, page_range: tuple[int, int] | None
+) -> str:
+    """Return diagnostic text describing where a Babiniotis lookup searched."""
+    if page_range is None:
+        return "searched Babiniotis page range: unavailable; guide words: unavailable"
+
+    start_page, end_page = BabiniotisDictionary.python_page_range_to_human(page_range)
+    guide_words = babiniotis.guide_words_for_page_range(page_range)
+
+    descriptions: list[str] = []
+    for guide_word in guide_words:
+        corner = {"l": "left", "r": "right"}.get(guide_word.corner, guide_word.corner)
+        descriptions.append(
+            f"{guide_word.word} ({corner}, p. {guide_word.page_index + 1})"
+        )
+    guide_words_text = ", ".join(descriptions) if descriptions else "none"
+
+    return (
+        f"searched Babiniotis pages {start_page}-{end_page}; "
+        f"guide words: {guide_words_text}"
+    )
+
+
 def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) -> Entry:
     """Build an enriched entry, filling the fields available at this stage."""
     page_range = babiniotis.page_range_for_word(entry.greek_word)
@@ -70,7 +94,8 @@ def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) ->
         if is_verb(entry.part_of_speech):
             print(
                 "Warning: could not extract Babiniotis morphology for verb "
-                f"{entry.greek_word!r} (rank {entry.frequency_rank})",
+                f"{entry.greek_word!r} (rank {entry.frequency_rank}); "
+                f"{format_babiniotis_search_details(babiniotis, page_range)}",
                 file=sys.stderr,
             )
     else:
@@ -83,7 +108,8 @@ def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) ->
             if not full_form.strip():
                 print(
                     "Warning: empty Babiniotis morphology for verb "
-                    f"{entry.greek_word!r} (rank {entry.frequency_rank})",
+                    f"{entry.greek_word!r} (rank {entry.frequency_rank}); "
+                    f"{format_babiniotis_search_details(babiniotis, page_range)}",
                     file=sys.stderr,
                 )
 

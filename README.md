@@ -227,7 +227,8 @@ The core pipeline is already functional end-to-end (PDF -> parsed entries -> aud
 
 Possible improvements:
 
-- [ ] **Richer verb grammar info**: add a dedicated verb-grammar field (e.g. conjugation/augment/stem notes) by enriching entries manually from a personal/legal Babiniotis reference.
+- [ ] **Clean up verb grammar info**: clean the grammar information for verb entries.
+- [ ] **Richer grammar info**: enrich also non-verb entries with grammar informations from a personal/legal Babiniotis reference.
 - [ ] **Better image prompts**: generate more concrete image anchors/prompts (instead of simple templates) using a local instruction model (e.g. a small Ministral/Mistral-class model), then feed those prompts into the image-generation step.
 
 ## AI Usage

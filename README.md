@@ -47,18 +47,22 @@ inspected and re-run independently.
 | 1 | `src/01_parse_json_entries.py` | Dictionary PDF | JSON file of `BasicEntry` records |
 | 2 | `src/02_create_audios.py` | Entries JSON | Audio files (`.ogg`) for the deck |
 | 3 | `src/03_create_images.py` | Entries JSON | Image files (`.jpg`) for the deck |
-| omega | `src/OMEGA_create_anki_package.py` | Entries JSON (+ optional audio/images) | Anki deck package (`.apkg`) |
+| 4 | `src/04_enrich_entries_morphologically.py` | Entries JSON + Babiniotis PDF | Enriched entries JSON (`Entry` records) |
+| omega | `src/OMEGA_create_anki_package.py` | Enriched entries JSON + audio/images | Anki deck package (`.apkg`) |
 
 
 <details>
+<summary>Click to expand diagram of the pipeline</summary>
 
 ```mermaid
 flowchart TD
     A[("Dictionary PDF")] -->|"01_parse_json_entries.py"| C["JSON file of `BasicEntry` records"]
     C --> |"02_create_audios.py"| E["Audio files (`.ogg`)"]
     C -->|"03_create_images.py"| G["Image files (`.jpg`)"]
+    B[("Babiniotis PDF")] --> D
+    C -->|"04_enrich_entries_morphologically.py"| D["Enriched entries JSON (`Entry` records)"]
 
-    C --> |"feed into"| H["Build together"]
+    D --> |"feed into"| H["Build together"]
     E --> |"feed into"| H
     G --> |"feed into"| H
     H --> |"OMEGA_create_anki_package.py"| Z["Anki deck package (`.apkg`)"]
@@ -116,7 +120,10 @@ uv run python src/02_create_audios.py --help
 # 3. Generate images for the entries
 uv run python src/03_create_images.py --help
 
-# omega. Build the Anki package
+# 4. Enrich entries with morphological information
+uv run python src/04_enrich_entries_morphologically.py --help
+
+# omega. Build the Anki package (from enriched entries + media)
 uv run python src/OMEGA_create_anki_package.py --help
 ```
 
@@ -163,14 +170,15 @@ This creates a local environment for the project.
 Each script has a `--help` option that shows the exact arguments it expects:
 
 ```bash
-uv run python src/00_extract_pdf_text.py --help
+uv run python src/01_parse_json_entries.py --help
 ```
 
-Run the steps in order (1 -> 2 -> 3 -> omega). A simple convention is to put generated files in a `build/` folder, for example:
+Run the steps in order (1 -> 2/3/4 -> omega; steps 2, 3, and 4 all take step 1 output). A simple convention is to put generated files in a `build/` folder, for example:
 
 - `build/entries.json` (step 1 output)
 - `build/audio/` (step 2 output)
 - `build/images/` (step 3 output)
+- `build/enriched_entries.json` (step 4 output)
 - `build/deck.apkg` (omega output)
 
 The exact command depends on your PDF/pages and chosen paths, so always check `--help` first.

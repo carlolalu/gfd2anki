@@ -27,7 +27,7 @@ FIELDS = [
     {"name": "english_word_audio"},
     {"name": "english_sentence_audio"},
     {"name": "article"},
-    {"name": "full_form"},
+    {"name": "full_form_on_babiniotis"},
     {"name": "babiniotis_page_range"},
 ]
 
@@ -58,12 +58,12 @@ EN_TO_GR_TEMPLATE = {
 <div>Rank: {{frequency_rank}}</div>
 <div>IPA: {{ipa}}</div>
 <div>Part of speech: {{part_of_speech}}</div>
-<div>{{hint:full_form}}</div>
 <div>Babiniotis pages: {{babiniotis_page_range}}</div>
 <div>{{greek_sentence}}</div>
 <div>{{greek_sentence_audio}}</div>
 <div>{{hint:english_sentence}}</div>
 <div>{{english_sentence_audio}}</div>
+<div>{{hint:full_form_on_babiniotis}}</div>
 """.strip(),
 }
 
@@ -82,12 +82,12 @@ GR_TO_EN_TEMPLATE = {
 <div>Rank: {{frequency_rank}}</div>
 <div>IPA: {{ipa}}</div>
 <div>Part of speech: {{part_of_speech}}</div>
-<div>{{hint:full_form}}</div>
 <div>Babiniotis pages: {{babiniotis_page_range}}</div>
 <div>{{english_sentence}}</div>
 <div>{{english_sentence_audio}}</div>
 <div>{{hint:greek_sentence}}</div>
 <div>{{greek_sentence_audio}}</div>
+<div>{{hint:full_form_on_babiniotis}}</div>
 """.strip(),
 }
 
@@ -159,7 +159,7 @@ def build_note(
             f"[sound:{english_word_audio_path.name}]",
             f"[sound:{english_sentence_audio_path.name}]",
             str(getattr(entry, "article", "")),
-            str(getattr(entry, "full_form", "")),
+            str(getattr(entry, "full_form_on_babiniotis", "")),
             _format_babiniotis_page_range(entry),
         ],
     )

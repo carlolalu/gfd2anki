@@ -90,7 +90,7 @@ def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) ->
             file=sys.stderr,
         )
         human_readable_babiniotis_page_range = None
-        full_form = ""
+        full_form_on_babiniotis = ""
         if is_verb(entry.part_of_speech):
             print(
                 "Warning: could not extract Babiniotis morphology for verb "
@@ -102,10 +102,12 @@ def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) ->
         human_readable_babiniotis_page_range = (
             BabiniotisDictionary.python_page_range_to_human(page_range)
         )
-        full_form = ""
+        full_form_on_babiniotis = ""
         if is_verb(entry.part_of_speech):
-            full_form = babiniotis.extract_verb_morphology(entry.greek_word)
-            if not full_form.strip():
+            full_form_on_babiniotis = babiniotis.extract_verb_morphology(
+                entry.greek_word
+            )
+            if not full_form_on_babiniotis.strip():
                 print(
                     "Warning: empty Babiniotis morphology for verb "
                     f"{entry.greek_word!r} (rank {entry.frequency_rank}); "
@@ -116,7 +118,7 @@ def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) ->
     return Entry.from_basic_entry(
         entry,
         article=get_noun_articles(entry.part_of_speech),
-        full_form=full_form,
+        full_form_on_babiniotis=full_form_on_babiniotis,
         human_readable_babiniotis_page_range=human_readable_babiniotis_page_range,
     )
 
@@ -179,13 +181,15 @@ def main() -> None:
     missing_verb_morphology_count = sum(
         1
         for entry in enriched_entries
-        if is_verb(entry.part_of_speech) and not entry.full_form.strip()
+        if is_verb(entry.part_of_speech) and not entry.full_form_on_babiniotis.strip()
     )
 
     print(
         f"Enriched {len(enriched_entries)} entries ({range_description}): {output_path}"
     )
-    print("Verb morphology extracted for verb entries; full_form set for verbs.")
+    print(
+        "Verb morphology extracted for verb entries; full_form_on_babiniotis set for verbs."
+    )
     print(f"Words without Babiniotis page range: {missing_page_range_count}")
     print(f"Verbs present: {verb_count}")
     print(f"Verbs without retrieved morphology: {missing_verb_morphology_count}")

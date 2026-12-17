@@ -21,7 +21,7 @@ class BasicEntry:
 @dataclass(slots=True)
 class Entry(BasicEntry):
     article: str
-    full_form: str
+    full_form_on_babiniotis: str
     human_readable_babiniotis_page_range: tuple[int, int] | None
 
     @classmethod
@@ -34,7 +34,7 @@ class Entry(BasicEntry):
         entry: BasicEntry,
         *,
         article: str,
-        full_form: str,
+        full_form_on_babiniotis: str,
         human_readable_babiniotis_page_range: tuple[int, int] | None,
     ) -> Entry:
         return cls(
@@ -46,6 +46,6 @@ class Entry(BasicEntry):
             greek_sentence=entry.greek_sentence,
             english_sentence=entry.english_sentence,
             article=article,
-            full_form=full_form,
+            full_form_on_babiniotis=full_form_on_babiniotis,
             human_readable_babiniotis_page_range=human_readable_babiniotis_page_range,
         )

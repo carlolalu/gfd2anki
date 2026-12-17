@@ -233,6 +233,8 @@ class BabiniotisDictionary:
         end_markers = ("1.", "}")
 
         max_candidates = 5
+        min_candidate_length = 4
+        max_candidate_length = 150
         for index, occ in enumerate(occurrences):
             if len(candidates) > max_candidates:
                 break
@@ -251,7 +253,6 @@ class BabiniotisDictionary:
                 if idx != -1
             ]
             if not start_candidates:
-                candidates.append("")
                 continue
             morph_start = min(start_candidates)
 
@@ -262,9 +263,15 @@ class BabiniotisDictionary:
                 if idx != -1
             ]
             morph_end = min(end_candidates) if end_candidates else next_occ
-            candidates.append(global_haystack[morph_start:morph_end].strip())
+            candidate = global_haystack[morph_start:morph_end].strip()
+            if (
+                len(candidate) < min_candidate_length
+                or len(candidate) > max_candidate_length
+            ):
+                continue
+            candidates.append(candidate)
 
-        return " !NEXT_OCCURRENCE!: ".join(candidates)
+        return " !!NEXT_OCCURRENCE!! ".join(candidates)
 
     def __build_index_words(self, debug: bool = False) -> None:
         """Build a per-letter index of upper-corner guide words.

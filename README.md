@@ -8,6 +8,8 @@ Built for the Greek Frequency Dictionary series published by
 [MostUsedWords](https://mostusedwords.com/) — see the [disclaimer](#disclaimer) below.
 
 > **Status:** the core pipeline is already functional end-to-end. There is still room for quality improvements (see [Roadmap](#roadmap)).
+>
+> **Note:** After importing the `.apkg`, Anki may show only one card direction at first (English → Greek). To study both directions, select the cards in Anki's browser, use **Reposition**, and enable the option to shift positions of existing cards (so both card types get interleaved/reordered as you prefer).
 
 New to Python/command-line tools? See [Setup and run (beginner-friendly)](#setup-and-run-beginner-friendly).
 
@@ -186,6 +188,8 @@ The exact command depends on your PDF/pages and chosen paths, so always check `-
 ### 5. Import the deck into Anki
 
 Open the generated `.apkg` file with Anki (double-click it, or use Anki's import feature).
+
+After importing, you may notice that only one card direction is shown at first (English → Greek). This is expected with the current package ordering. To make both directions appear, open Anki's **Browse** screen, select the deck's cards, choose **Reposition**, and tick the option that shifts positions of existing cards. Then reorder/reposition the cards as you want.
 
 ### Important notes
 

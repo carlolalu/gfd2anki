@@ -15,7 +15,7 @@ from gfd2anki import greek_text_processing as greek
 
 @dataclass(frozen=True)
 class CornerGuideWord:
-    """Guide word found in a page corner of a Babiniotis letter section."""
+    """Guide word from a page corner, stored as a lexicographic comparison key."""
 
     word: str
     corner: Literal["l", "r"]
@@ -28,6 +28,52 @@ class CornerGuideWord:
             "corner": self.corner,
             "page_index": self.page_index,
         }
+
+
+@dataclass(frozen=True)
+class WordLookup:
+    """Forms involved in resolving a word lookup in Babiniotis.
+
+    ``input_word`` is the word as supplied by the caller, ``search_word`` is the
+    normalized word actually used for the lookup, and ``comparison_key`` is the
+    accent-insensitive form used for guide-word ordering.
+    """
+
+    input_word: str
+    search_word: str
+    comparison_key: str
+
+
+def prepare_word_lookup(word: str) -> WordLookup:
+    """Return the input, search, and comparison forms for a word lookup.
+
+    Dictionary headwords are assumed to be lowercase (with accents as printed),
+    so search_word deliberately preserves case for case-sensitive matching.
+    comparison_key handles case- and diacritic-insensitive guide-word ordering.
+    Uppercase or accentless all-caps input is currently unsupported.
+    """
+    search_word = greek.get_greek_nfc_normalised(word).strip()
+
+    return WordLookup(
+        input_word=word,
+        search_word=search_word,
+        comparison_key=greek.get_lexicographic_comparison_key(search_word),
+    )
+
+
+def prepare_verb_lookup(verb: str) -> WordLookup:
+    """Return the input, search, and comparison forms for a verb lookup."""
+    word_lookup = prepare_word_lookup(verb)
+    search_word = word_lookup.search_word
+    if not search_word.endswith("άω"):
+        return word_lookup
+
+    search_word = search_word[:-2] + "ώ"
+    return WordLookup(
+        input_word=word_lookup.input_word,
+        search_word=search_word,
+        comparison_key=greek.get_lexicographic_comparison_key(search_word),
+    )
 
 
 class BabiniotisDictionary:
@@ -108,37 +154,36 @@ class BabiniotisDictionary:
             key=lambda guide_word: (guide_word.page_index, guide_word.corner),
         )
 
-    def page_range_for_word(self, searched_word: str) -> tuple[int, int] | None:
-        """Return the 0-based page range where *searched_word* is expected.
+    def page_range_for_word(self, word_lookup: WordLookup) -> tuple[int, int] | None:
+        """Return the 0-based page range where *word_lookup* is expected.
 
         The range is expressed as ``(start, end_exclusive)``, using Python/page-index
         semantics. The lookup finds the first guide word ``ceiling_guide_word`` that
-        is lexicographically >= *searched_word*.
+        is lexicographically >= the lookup's comparison key.
 
         Special cases, handled in this order:
 
-        - If no guide word is >= *searched_word*, return ``None``.
-        - If *searched_word* is the same as ``ceiling_guide_word`` and the ceiling is
-          a left-corner guide word, the word is on that page:
-          ``(p, p + 1)``.
-        - If *searched_word* is the same as ``ceiling_guide_word`` and the ceiling is
-          a right-corner guide word, the word may spill onto the next page:
+        - If no guide word is >= the lookup, return ``None``.
+        - If the lookup is the same as ``ceiling_guide_word`` and the ceiling is a
+          left-corner guide word, the word is on that page: ``(p, p + 1)``.
+        - If the lookup is the same as ``ceiling_guide_word`` and the ceiling is a
+          right-corner guide word, the word may spill onto the next page:
           ``(p, p + 2)``.
 
-        Otherwise *searched_word* lies between ``floor_guide_word`` (the guide word
+        Otherwise the lookup lies between ``floor_guide_word`` (the guide word
         immediately before the ceiling) and ``ceiling_guide_word``, so the range is
         ``(floor.page_index, ceiling.page_index + 1)``. If the ceiling is the first
         guide word of the letter section, the section's first page is used as the
         floor.
 
-        Comparisons use ``greek.lexic_leq`` (diacritics/case/final-sigma normalized),
-        so "same word" ignores diacritics, case and final sigma.
+        Comparisons use the precomputed comparison keys, so "same word" ignores
+        diacritics, case and final sigma.
         """
-        normalized_searched_word = greek.get_greek_nfc_normalised(searched_word).strip()
-        if not normalized_searched_word:
+        comparison_key = word_lookup.comparison_key
+        if not comparison_key:
             raise ValueError("Cannot determine Babiniotis page range for an empty word")
 
-        initial = greek.get_text_without_diacritics(normalized_searched_word[0]).upper()
+        initial = comparison_key[0].upper()
         # Some PDF extractions confuse visually identical Greek/Latin glyphs.
         # A common case is capital Greek Nu ('Ν', U+039D) being extracted as Latin
         # 'V' (U+0056), e.g. "να" -> "Va" after uppercasing the initial. That makes
@@ -152,14 +197,12 @@ class BabiniotisDictionary:
         section_start_index, _section_end_index = self.page_range_for_letter(initial)
         guide_words = self.index_words_by_letter[initial]
 
-        # Advance while the searched word is strictly after the current guide word.
+        # Advance while the lookup is strictly after the current guide word.
         index = 0
-        while index < len(guide_words) and not greek.lexic_leq(
-            searched_word, guide_words[index].word
-        ):
+        while index < len(guide_words) and guide_words[index].word < comparison_key:
             index += 1
 
-        # No guide word is >= searched_word: it is after the last guide word.
+        # No guide word is >= the lookup: it is after the last guide word.
         if index >= len(guide_words):
             return None
 
@@ -172,10 +215,8 @@ class BabiniotisDictionary:
                 f"{ceiling_guide_word.word!r} (page_index={ceiling_page_index})"
             )
 
-        searched_word_is_ceiling_word = greek.lexic_leq(
-            searched_word, ceiling_guide_word.word
-        ) and greek.lexic_leq(ceiling_guide_word.word, searched_word)
-        if searched_word_is_ceiling_word:
+        search_word_is_ceiling_word = comparison_key == ceiling_guide_word.word
+        if search_word_is_ceiling_word:
             if ceiling_corner == "l":
                 return (ceiling_page_index, ceiling_page_index + 1)
             return (ceiling_page_index, ceiling_page_index + 2)
@@ -201,19 +242,27 @@ class BabiniotisDictionary:
             },
         }
 
-    def extract_verb_morphology(self, verb: str) -> str:
-        """Extract morphology for *verb* from the Babiniotis dictionary text."""
-        verb = greek.get_greek_nfc_normalised(verb).strip()
-        if verb.endswith("άω"):
-            verb = verb[:-2] + "ώ"
-        searched_word = verb
+    def extract_verb_morphology(
+        self,
+        verb_lookup: WordLookup,
+        page_range: tuple[int, int] | None = None,
+    ) -> str:
+        """Extract morphology for a prepared verb lookup.
+
+        *verb_lookup* must be prepared with :func:`prepare_verb_lookup`. If
+        *page_range* is not supplied, it is resolved from the lookup first.
+        """
+        searched_word = verb_lookup.search_word
         if not searched_word:
             raise ValueError("Cannot extract morphology for an empty verb")
 
-        page_range = self.page_range_for_word(verb)
+        if page_range is None:
+            page_range = self.page_range_for_word(verb_lookup)
         if page_range is None:
             raise ValueError(
-                f"Could not determine Babiniotis page range for verb: {verb!r}"
+                "Could not determine Babiniotis page range for verb: "
+                f"{searched_word!r} (input: {verb_lookup.input_word!r}, "
+                f"comparison key: {verb_lookup.comparison_key!r})"
             )
         start_page, end_page_exclusive = page_range
 
@@ -322,19 +371,15 @@ class BabiniotisDictionary:
                             file=sys.stderr,
                         )
 
-                    # Normalize immediately so lookups do not repeat normalization.
+                    # Store comparison keys so lookups compare directly against them.
                     if raw_left_word is not None:
                         raw_left_word = self._clean_guide_word(raw_left_word)
-                        normalized_left_word = (
-                            greek.get_text_without_diacritics(
-                                greek.get_greek_nfc_normalised(raw_left_word)
-                            )
-                            .casefold()
-                            .strip()
+                        left_comparison_key = greek.get_lexicographic_comparison_key(
+                            raw_left_word
                         )
                         self.index_words_by_letter[letter].append(
                             CornerGuideWord(
-                                word=normalized_left_word,
+                                word=left_comparison_key,
                                 corner="l",
                                 page_index=page_index,
                             )
@@ -342,16 +387,12 @@ class BabiniotisDictionary:
 
                     if raw_right_word is not None:
                         raw_right_word = self._clean_guide_word(raw_right_word)
-                        normalized_right_word = (
-                            greek.get_text_without_diacritics(
-                                greek.get_greek_nfc_normalised(raw_right_word)
-                            )
-                            .casefold()
-                            .strip()
+                        right_comparison_key = greek.get_lexicographic_comparison_key(
+                            raw_right_word
                         )
                         self.index_words_by_letter[letter].append(
                             CornerGuideWord(
-                                word=normalized_right_word,
+                                word=right_comparison_key,
                                 corner="r",
                                 page_index=page_index,
                             )

@@ -26,7 +26,7 @@ def get_greek_nfc_normalised(text: str) -> str:
     return unicodedata.normalize("NFC", text)
 
 
-def _normalise_for_lexicographic_comparison(text: str) -> str:
+def get_lexicographic_comparison_key(text: str) -> str:
     """Return a normalized key for dictionary-style Greek lexicographic comparison."""
     normalized = get_text_without_diacritics(get_greek_nfc_normalised(text))
     normalized = normalized.casefold().strip()
@@ -51,6 +51,6 @@ def lexic_leq(word_a: str, word_b: str) -> bool:
     string comparison. This matches Greek alphabetical order for normalized Greek
     letters.
     """
-    return _normalise_for_lexicographic_comparison(
-        word_a
-    ) <= _normalise_for_lexicographic_comparison(word_b)
+    return get_lexicographic_comparison_key(word_a) <= get_lexicographic_comparison_key(
+        word_b
+    )

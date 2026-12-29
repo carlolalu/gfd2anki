@@ -8,25 +8,51 @@ from collections.abc import Iterable
 from pathlib import Path
 
 import gfd2anki.ai_audio as ai
+from gfd2anki.cli_config import load_yaml_config
 from gfd2anki.entries import BasicEntry
 from gfd2anki.rank_range import parse_rank_range, select_entries_for_processing
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Generate OGG audio files for parsed dictionary entries (from step 1)."
+        description=(
+            "Generate OGG audio files for parsed dictionary entries (from step 1). "
+            "Pass parameters either via CLI flags or via --config with a YAML file."
+        ),
+        epilog=(
+            "YAML config keys (for --config):\n"
+            "  input: build/entries.json    # required\n"
+            "  output_dir: build/audio      # required\n"
+            '  range: "1,12"                # optional, omit or null for all entries\n'
+            "Relative paths in the YAML file are resolved relative to the directory "
+            "containing the YAML file."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        help=(
+            "Path to a YAML file containing all parameters for this step. Cannot be "
+            "combined with any parameter flags. Relative paths inside the YAML file "
+            "are resolved relative to the YAML file's directory."
+        ),
     )
     parser.add_argument(
         "--input",
-        required=True,
         type=Path,
-        help="Path to the input JSON file produced by step 1.",
+        help=(
+            "Path to the input JSON file produced by step 1 "
+            "(required when --config is not used)."
+        ),
     )
     parser.add_argument(
         "--output-dir",
-        required=True,
         type=Path,
-        help="Directory where generated .ogg audio files will be written (created if needed).",
+        help=(
+            "Directory where generated .ogg audio files will be written (created if "
+            "needed; required when --config is not used)."
+        ),
     )
     parser.add_argument(
         "--range",
@@ -37,7 +63,53 @@ def parse_args() -> argparse.Namespace:
             "If omitted, all entries are selected (confirmation required)."
         ),
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    param_flags = {
+        "input": "--input",
+        "output_dir": "--output-dir",
+        "rank_range": "--range",
+    }
+
+    if args.config is not None:
+        mixed_flags = [
+            flag
+            for name, flag in param_flags.items()
+            if getattr(args, name) is not None
+        ]
+        if mixed_flags:
+            parser.error(
+                "--config cannot be combined with parameter flags: "
+                + ", ".join(mixed_flags)
+            )
+
+        config = load_yaml_config(
+            args.config,
+            allowed_keys=("input", "output_dir", "range"),
+            required_keys=("input", "output_dir"),
+            path_keys=("input", "output_dir"),
+            int_keys=(),
+            str_keys=("range",),
+        )
+        return argparse.Namespace(
+            config=args.config,
+            input=config["input"],
+            output_dir=config["output_dir"],
+            rank_range=config.get("range"),
+        )
+
+    missing_flags = [
+        flag
+        for name, flag in param_flags.items()
+        if name != "rank_range" and getattr(args, name) is None
+    ]
+    if missing_flags:
+        parser.error(
+            "the following arguments are required when --config is not used: "
+            + ", ".join(missing_flags)
+        )
+
+    return args
 
 
 def create_audios_for_entries(

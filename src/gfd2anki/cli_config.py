@@ -16,11 +16,13 @@ def load_yaml_config(
     required_keys: Collection[str],
     path_keys: Collection[str],
     int_keys: Collection[str],
+    str_keys: Collection[str] = (),
 ) -> dict[str, Any]:
     """Load and validate step parameters from a YAML mapping.
 
     Relative paths under *path_keys* are resolved against the directory that
-    contains *config_path*. Optional keys set to ``null`` yield ``None``.
+    contains *config_path*. Non-path values in *str_keys* must be non-empty
+    strings. Optional keys set to ``null`` yield ``None``.
     """
     if not config_path.is_file():
         raise FileNotFoundError(f"Config file not found: {config_path}")
@@ -75,6 +77,13 @@ def load_yaml_config(
             if not isinstance(value, int) or isinstance(value, bool):
                 raise ValueError(
                     f"YAML config parameter {key!r} must be an integer, "
+                    f"got {value!r} ({type(value).__name__}): {config_path}"
+                )
+            resolved[key] = value
+        elif key in str_keys:
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(
+                    f"YAML config parameter {key!r} must be a non-empty string, "
                     f"got {value!r} ({type(value).__name__}): {config_path}"
                 )
             resolved[key] = value

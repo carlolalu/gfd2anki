@@ -9,6 +9,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from gfd2anki.babiniotis_dictionary import BabiniotisDictionary
+from gfd2anki.cli_config import load_yaml_config
 from gfd2anki.entries import BasicEntry, Entry
 from gfd2anki.part_of_speech import get_noun_articles, is_verb
 from gfd2anki.rank_range import parse_rank_range, select_entries_for_processing
@@ -19,30 +20,53 @@ def parse_args() -> argparse.Namespace:
         description=(
             "Enrich parsed dictionary entries with morphological information. "
             "Noun articles are derived from the part of speech. Verb morphology "
-            "is extracted from Babiniotis."
-        )
+            "is extracted from Babiniotis. "
+            "Pass parameters either via CLI flags or via --config with a YAML file."
+        ),
+        epilog=(
+            "YAML config keys (for --config):\n"
+            "  input: build/entries.json          # required\n"
+            "  babiniotis_pdf: path/to/bab.pdf    # required\n"
+            "  output: build/enriched.json        # required\n"
+            '  range: "1,12"                     # optional, omit or null for all entries\n'
+            "Relative paths in the YAML file are resolved relative to the directory "
+            "containing the YAML file."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        help=(
+            "Path to a YAML file containing all parameters for this step. Cannot be "
+            "combined with any parameter flags. Relative paths inside the YAML file "
+            "are resolved relative to the YAML file's directory."
+        ),
     )
     parser.add_argument(
         "--input",
-        required=True,
         type=Path,
-        help="Path to the input JSON file produced by step 1.",
+        help=(
+            "Path to the input JSON file produced by step 1 "
+            "(required when --config is not used)."
+        ),
     )
     parser.add_argument(
         "--babiniotis-pdf",
-        required=True,
         type=Path,
         help=(
             "Path to your legally purchased copy of Babiniotis, "
             "Λεξικό της Νέας Ελληνικής Γλώσσας, 2nd edition (2002), "
-            "October 2004 reprint."
+            "October 2004 reprint (required when --config is not used)."
         ),
     )
     parser.add_argument(
         "--output",
-        required=True,
         type=Path,
-        help="Path to the output enriched JSON file. Parent directories are created if needed.",
+        help=(
+            "Path to the output enriched JSON file. Parent directories are created if "
+            "needed (required when --config is not used)."
+        ),
     )
     parser.add_argument(
         "--range",
@@ -53,7 +77,55 @@ def parse_args() -> argparse.Namespace:
             "If omitted, all entries are selected (confirmation required)."
         ),
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    param_flags = {
+        "input": "--input",
+        "babiniotis_pdf": "--babiniotis-pdf",
+        "output": "--output",
+        "rank_range": "--range",
+    }
+
+    if args.config is not None:
+        mixed_flags = [
+            flag
+            for name, flag in param_flags.items()
+            if getattr(args, name) is not None
+        ]
+        if mixed_flags:
+            parser.error(
+                "--config cannot be combined with parameter flags: "
+                + ", ".join(mixed_flags)
+            )
+
+        config = load_yaml_config(
+            args.config,
+            allowed_keys=("input", "babiniotis_pdf", "output", "range"),
+            required_keys=("input", "babiniotis_pdf", "output"),
+            path_keys=("input", "babiniotis_pdf", "output"),
+            int_keys=(),
+            str_keys=("range",),
+        )
+        return argparse.Namespace(
+            config=args.config,
+            input=config["input"],
+            babiniotis_pdf=config["babiniotis_pdf"],
+            output=config["output"],
+            rank_range=config.get("range"),
+        )
+
+    missing_flags = [
+        flag
+        for name, flag in param_flags.items()
+        if name != "rank_range" and getattr(args, name) is None
+    ]
+    if missing_flags:
+        parser.error(
+            "the following arguments are required when --config is not used: "
+            + ", ".join(missing_flags)
+        )
+
+    return args
 
 
 def format_babiniotis_search_details(

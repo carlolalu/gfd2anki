@@ -229,7 +229,7 @@ class BabiniotisDictionary:
         occurrences = [match.start() for match in pattern.finditer(global_haystack)]
 
         candidates: list[str] = []
-        start_markers = (" ρ.", "μετβ.", "αμετβ.", "{")
+        start_markers = (" ρ ", " ρ. ", " μετβ.", " αμετβ.")
         end_markers = ("1.", "}")
 
         max_candidates = 5

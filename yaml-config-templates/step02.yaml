@@ -1,0 +1,7 @@
+# Step 2: BasicEntry JSON -> .ogg audio files
+# Run: uv run python src/02_create_audios.py --config yaml-config-templates/step02.yaml
+# Relative paths are resolved relative to THIS file's folder.
+
+input: ../build/entries.json
+output_dir: ../build/audio
+range: null           # optional, e.g. "1,12" (inclusive); omit/null asks before all entries

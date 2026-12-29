@@ -1,0 +1,7 @@
+# Step 3: BasicEntry JSON -> .jpg image files
+# Run: uv run python src/03_create_images.py --config yaml-config-templates/step03.yaml
+# Relative paths are resolved relative to THIS file's folder.
+
+input: ../build/entries.json
+output_dir: ../build/images
+range: null           # optional, e.g. "1,12" (inclusive); omit/null asks before all entries

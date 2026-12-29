@@ -1,0 +1,11 @@
+# Omega step: enriched Entry JSON + audio/images -> Anki .apkg deck
+# Run: uv run python src/OMEGA_create_anki_package.py --config yaml-config-templates/stepOMEGA.yaml
+# Relative paths are resolved relative to THIS file's folder.
+
+input: ../build/enriched_entries.json
+audios_dir: ../build/audio
+images_dir: ../build/images
+output: ../build/deck.apkg
+
+deck_name: "Greek Frequency Dictionary"   # optional; omit/null uses this default
+range: null           # optional, e.g. "1,12" (inclusive); omit/null asks before all entries

@@ -1,0 +1,10 @@
+# Step 1: dictionary PDF -> BasicEntry JSON
+# Run: uv run python src/01_parse_json_entries.py --config yaml-config-templates/step01.yaml
+# Relative paths are resolved relative to THIS file's folder.
+
+input: /path/to/greek_frequency_dictionary.pdf
+first_page_dict: 1    # integer, human PDF page (first PDF page = 1)
+last_page_dict: 10    # integer, inclusive
+
+credentials: null     # optional, e.g. "/path/to/credentials.txt" (line 1: email, line 2: order number)
+output: ../build/entries.json

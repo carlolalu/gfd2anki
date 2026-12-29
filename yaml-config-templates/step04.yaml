@@ -1,0 +1,8 @@
+# Step 4: BasicEntry JSON + Babiniotis PDF -> enriched Entry JSON
+# Run: uv run python src/04_enrich_entries_morphologically.py --config yaml-config-templates/step04.yaml
+# Relative paths are resolved relative to THIS file's folder.
+
+input: ../build/entries.json
+babiniotis_pdf: /path/to/babiniotis_dictionary.pdf
+output: ../build/enriched_entries.json
+range: null           # optional, e.g. "1,12" (inclusive); omit/null asks before all entries

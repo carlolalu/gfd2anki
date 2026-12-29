@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pymupdf
 
+from gfd2anki.cli_config import load_yaml_config
 from gfd2anki.entries import BasicEntry
 
 MAX_SENTENCE_PIECES = 4
@@ -33,14 +34,36 @@ def parse_args() -> argparse.Namespace:
         description=(
             "Extract selected dictionary pages from a PDF and parse them into "
             "structured JSON entries. "
-            "Page arguments use human PDF page numbering (the first page of the PDF is 1)."
-        )
+            "Page arguments use human PDF page numbering (the first page of the PDF is 1). "
+            "Pass parameters either via CLI flags or via --config with a YAML file."
+        ),
+        epilog=(
+            "YAML config keys (for --config):\n"
+            "  input: path/to/dictionary.pdf        # required\n"
+            "  credentials: path/to/credentials.txt # optional\n"
+            "  first_page_dict: 15                  # required, integer (human PDF page)\n"
+            "  last_page_dict: 30                   # required, integer (human PDF page)\n"
+            "  output: build/entries.json           # required\n"
+            "Relative paths in the YAML file are resolved relative to the directory "
+            "containing the YAML file."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        help=(
+            "Path to a YAML file containing all parameters for this step. Cannot be "
+            "combined with any parameter flags. Relative paths inside the YAML file "
+            "are resolved relative to the YAML file's directory."
+        ),
     )
     parser.add_argument(
         "--input",
-        required=True,
         type=Path,
-        help="Path to the source dictionary PDF file.",
+        help=(
+            "Path to the source dictionary PDF file (required when --config is not used)."
+        ),
     )
     parser.add_argument(
         "--credentials",
@@ -56,33 +79,84 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--first-page-dict",
-        required=True,
         type=int,
         dest="first_page_dict",
         help=(
             "First dictionary page to extract, counted from the first page of the PDF as 1 "
-            "(human PDF-page numbering). This is NOT necessarily the printed page number shown inside "
-            "the PDF, and NOT a 0-based Python/PyMuPDF index."
+            "(human PDF-page numbering; required when --config is not used). This is NOT "
+            "necessarily the printed page number shown inside the PDF, and NOT a 0-based "
+            "Python/PyMuPDF index."
         ),
     )
     parser.add_argument(
         "--last-page-dict",
-        required=True,
         type=int,
         dest="last_page_dict",
         help=(
             "Last dictionary page to extract (inclusive), counted from the first page of the "
-            "PDF as 1 (human PDF-page numbering). This is NOT necessarily the printed page number shown "
-            "inside the PDF, and NOT a 0-based Python/PyMuPDF index."
+            "PDF as 1 (human PDF-page numbering; required when --config is not used). This "
+            "is NOT necessarily the printed page number shown inside the PDF, and NOT a "
+            "0-based Python/PyMuPDF index."
         ),
     )
     parser.add_argument(
         "--output",
-        required=True,
         type=Path,
-        help="Path to the output JSON file. Parent directories are created if needed.",
+        help=(
+            "Path to the output JSON file. Parent directories are created if needed "
+            "(required when --config is not used)."
+        ),
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    param_flags = {
+        "input": "--input",
+        "credentials": "--credentials",
+        "first_page_dict": "--first-page-dict",
+        "last_page_dict": "--last-page-dict",
+        "output": "--output",
+    }
+
+    if args.config is not None:
+        mixed_flags = [
+            flag
+            for name, flag in param_flags.items()
+            if getattr(args, name) is not None
+        ]
+        if mixed_flags:
+            parser.error(
+                "--config cannot be combined with parameter flags: "
+                + ", ".join(mixed_flags)
+            )
+
+        config = load_yaml_config(
+            args.config,
+            allowed_keys=param_flags.keys(),
+            required_keys=("input", "first_page_dict", "last_page_dict", "output"),
+            path_keys=("input", "credentials", "output"),
+            int_keys=("first_page_dict", "last_page_dict"),
+        )
+        return argparse.Namespace(
+            config=args.config,
+            input=config["input"],
+            credentials=config.get("credentials"),
+            first_page_dict=config["first_page_dict"],
+            last_page_dict=config["last_page_dict"],
+            output=config["output"],
+        )
+
+    missing_flags = [
+        flag
+        for name, flag in param_flags.items()
+        if name != "credentials" and getattr(args, name) is None
+    ]
+    if missing_flags:
+        parser.error(
+            "the following arguments are required when --config is not used: "
+            + ", ".join(missing_flags)
+        )
+
+    return args
 
 
 def load_credentials(credentials_path: Path) -> tuple[str, str]:

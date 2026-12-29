@@ -13,6 +13,7 @@ dependencies = [
     "genanki>=0.13.1",
     "piper-tts>=1.9.0",
     "pymupdf>=2.2",
+    "pyyaml>=6.0",
     "torch>=2.15.0",
     "torchaudio>=2.11.1",
     "torchvision>=0.29.2",

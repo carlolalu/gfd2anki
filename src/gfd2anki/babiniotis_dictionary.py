@@ -271,7 +271,7 @@ class BabiniotisDictionary:
                 continue
             candidates.append(candidate)
 
-        return " !!NEXT_OCCURRENCE!! ".join(candidates)
+        return " !!NEXT!! ".join(candidates)
 
     def __build_index_words(self, debug: bool = False) -> None:
         """Build a per-letter index of upper-corner guide words.

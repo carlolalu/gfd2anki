@@ -9,42 +9,77 @@ from pathlib import Path
 import genanki
 
 from gfd2anki import anki_model
+from gfd2anki.cli_config import load_yaml_config
 from gfd2anki.entries import Entry
 from gfd2anki.rank_range import parse_rank_range, select_entries_for_processing
+
+DEFAULT_DECK_NAME = "Greek Frequency Dictionary"
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Package enriched dictionary entries and media files into an Anki .apkg deck."
+        description=(
+            "Package enriched dictionary entries and media files into an Anki .apkg "
+            "deck. Pass parameters either via CLI flags or via --config with a YAML file."
+        ),
+        epilog=(
+            "YAML config keys (for --config):\n"
+            "  input: build/enriched_entries.json  # required\n"
+            "  audios_dir: build/audio             # required\n"
+            "  images_dir: build/images            # required\n"
+            "  output: build/deck.apkg             # required\n"
+            "  deck_name: My Greek Deck            # optional, has a default\n"
+            '  range: "1,12"                       # optional, omit or null for all\n'
+            "Relative paths in the YAML file are resolved relative to the directory "
+            "containing the YAML file."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        help=(
+            "Path to a YAML file containing all parameters for this step. Cannot be "
+            "combined with any parameter flags. Relative paths inside the YAML file "
+            "are resolved relative to the YAML file's directory."
+        ),
     )
     parser.add_argument(
         "--input",
-        required=True,
         type=Path,
-        help="Path to the enriched input JSON file produced by step 4.",
+        help=(
+            "Path to the enriched input JSON file produced by step 4 "
+            "(required when --config is not used)."
+        ),
     )
     parser.add_argument(
         "--audios-dir",
-        required=True,
         type=Path,
-        help="Directory containing generated .ogg audio files.",
+        help=(
+            "Directory containing generated .ogg audio files "
+            "(required when --config is not used)."
+        ),
     )
     parser.add_argument(
         "--images-dir",
-        required=True,
         type=Path,
-        help="Directory containing generated .jpg image files.",
+        help=(
+            "Directory containing generated .jpg image files "
+            "(required when --config is not used)."
+        ),
     )
     parser.add_argument(
         "--output",
-        required=True,
         type=Path,
-        help="Path to the output .apkg file to create.",
+        help=(
+            "Path to the output .apkg file to create "
+            "(required when --config is not used)."
+        ),
     )
     parser.add_argument(
         "--deck-name",
-        default="Greek Frequency Dictionary",
-        help="Name of the Anki deck (default: %(default)s).",
+        default=None,
+        help=f"Name of the Anki deck (default: {DEFAULT_DECK_NAME}).",
     )
     parser.add_argument(
         "--range",
@@ -55,7 +90,72 @@ def parse_args() -> argparse.Namespace:
             "If omitted, all entries are selected (confirmation required)."
         ),
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+
+    param_flags = {
+        "input": "--input",
+        "audios_dir": "--audios-dir",
+        "images_dir": "--images-dir",
+        "output": "--output",
+        "deck_name": "--deck-name",
+        "rank_range": "--range",
+    }
+
+    if args.config is not None:
+        mixed_flags = [
+            flag
+            for name, flag in param_flags.items()
+            if getattr(args, name) is not None
+        ]
+        if mixed_flags:
+            parser.error(
+                "--config cannot be combined with parameter flags: "
+                + ", ".join(mixed_flags)
+            )
+
+        config = load_yaml_config(
+            args.config,
+            allowed_keys=(
+                "input",
+                "audios_dir",
+                "images_dir",
+                "output",
+                "deck_name",
+                "range",
+            ),
+            required_keys=("input", "audios_dir", "images_dir", "output"),
+            path_keys=("input", "audios_dir", "images_dir", "output"),
+            int_keys=(),
+            str_keys=("deck_name", "range"),
+        )
+        deck_name = config.get("deck_name")
+        if deck_name is None:
+            deck_name = DEFAULT_DECK_NAME
+        return argparse.Namespace(
+            config=args.config,
+            input=config["input"],
+            audios_dir=config["audios_dir"],
+            images_dir=config["images_dir"],
+            output=config["output"],
+            deck_name=deck_name,
+            rank_range=config.get("range"),
+        )
+
+    missing_flags = [
+        flag
+        for name, flag in param_flags.items()
+        if name not in ("deck_name", "rank_range") and getattr(args, name) is None
+    ]
+    if missing_flags:
+        parser.error(
+            "the following arguments are required when --config is not used: "
+            + ", ".join(missing_flags)
+        )
+
+    if args.deck_name is None:
+        args.deck_name = DEFAULT_DECK_NAME
+
+    return args
 
 
 def collect_media_paths(

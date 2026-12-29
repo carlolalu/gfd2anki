@@ -8,7 +8,12 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from gfd2anki.babiniotis_dictionary import BabiniotisDictionary
+from gfd2anki.babiniotis_dictionary import (
+    BabiniotisDictionary,
+    WordLookup,
+    prepare_verb_lookup,
+    prepare_word_lookup,
+)
 from gfd2anki.cli_config import load_yaml_config
 from gfd2anki.entries import BasicEntry, Entry
 from gfd2anki.part_of_speech import get_noun_articles, is_verb
@@ -152,9 +157,24 @@ def format_babiniotis_search_details(
     )
 
 
+def format_word_lookup_words(word_lookup: WordLookup) -> str:
+    """Return diagnostic text showing the input and actual lookup forms."""
+    return (
+        f"input word {word_lookup.input_word!r}, "
+        f"searched word {word_lookup.search_word!r}, "
+        f"comparison key {word_lookup.comparison_key!r}"
+    )
+
+
 def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) -> Entry:
     """Build an enriched entry, filling the fields available at this stage."""
-    page_range = babiniotis.page_range_for_word(entry.greek_word)
+    is_verb_entry = is_verb(entry.part_of_speech)
+    word_lookup = (
+        prepare_verb_lookup(entry.greek_word)
+        if is_verb_entry
+        else prepare_word_lookup(entry.greek_word)
+    )
+    page_range = babiniotis.page_range_for_word(word_lookup)
     if page_range is None:
         print(
             "Warning: could not determine Babiniotis page range for word "
@@ -163,10 +183,11 @@ def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) ->
         )
         human_readable_babiniotis_page_range = None
         full_form_on_babiniotis = ""
-        if is_verb(entry.part_of_speech):
+        if is_verb_entry:
             print(
                 "Warning: could not extract Babiniotis morphology for verb "
-                f"{entry.greek_word!r} (rank {entry.frequency_rank}); "
+                f"(rank {entry.frequency_rank}); "
+                f"{format_word_lookup_words(word_lookup)}; "
                 f"{format_babiniotis_search_details(babiniotis, page_range)}",
                 file=sys.stderr,
             )
@@ -175,14 +196,15 @@ def build_enriched_entry(entry: BasicEntry, babiniotis: BabiniotisDictionary) ->
             BabiniotisDictionary.python_page_range_to_human(page_range)
         )
         full_form_on_babiniotis = ""
-        if is_verb(entry.part_of_speech):
+        if is_verb_entry:
             full_form_on_babiniotis = babiniotis.extract_verb_morphology(
-                entry.greek_word
+                word_lookup, page_range=page_range
             )
             if not full_form_on_babiniotis.strip():
                 print(
                     "Warning: empty Babiniotis morphology for verb "
-                    f"{entry.greek_word!r} (rank {entry.frequency_rank}); "
+                    f"(rank {entry.frequency_rank}); "
+                    f"{format_word_lookup_words(word_lookup)}; "
                     f"{format_babiniotis_search_details(babiniotis, page_range)}",
                     file=sys.stderr,
                 )

@@ -76,6 +76,15 @@ def prepare_verb_lookup(verb: str) -> WordLookup:
     )
 
 
+@dataclass(frozen=True)
+class _TopHeaderBand:
+    """Spans and vertical extent of a page's top header band."""
+
+    upper_y: float
+    bottom_y: float
+    spans: tuple[dict[str, object], ...]
+
+
 class BabiniotisDictionary:
     """Helper for retrieving information from a Babiniotis dictionary PDF."""
 
@@ -336,18 +345,16 @@ class BabiniotisDictionary:
                 # The first page of each letter section has no upper-corner guide words.
                 for page_index in range(start_index + 1, end_index):
                     page = doc.load_page(page_index)
-                    header_line = self._get_top_header_line(page)
-                    raw_left_word, raw_right_word = (
-                        self._extract_corner_guide_words_from_line(
-                            header_line, page.rect
-                        )
+                    header_band = self._get_top_header_band(page)
+                    raw_left_word, raw_right_word = self._extract_corner_guide_words(
+                        header_band, page.rect
                     )
 
                     if raw_left_word is None and raw_right_word is None:
                         if debug:
                             self.__print_debug_diagnostics(
                                 page=page,
-                                header_line=header_line,
+                                header_band=header_band,
                                 letter=letter,
                                 page_index=page_index,
                                 raw_left_word=raw_left_word,
@@ -402,7 +409,7 @@ class BabiniotisDictionary:
         self,
         *,
         page: pymupdf.Page,
-        header_line: dict[str, object],
+        header_band: _TopHeaderBand,
         letter: str,
         page_index: int,
         raw_left_word: str | None,
@@ -456,25 +463,21 @@ class BabiniotisDictionary:
                 file=sys.stderr,
             )
 
-        header_spans = header_line.get("spans", [])
-        if isinstance(header_spans, list):
+        print(
+            "[debug] Captured header spans (top-header band):",
+            file=sys.stderr,
+        )
+        span_items: list[tuple[float, str]] = []
+        for span in header_band.spans:
+            bbox = span.get("bbox")
+            if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+                continue
+            span_items.append((float(bbox[0]), str(span.get("text", ""))))
+        for x0, text in sorted(span_items, key=lambda item: item[0]):
             print(
-                "[debug] Captured header spans (synthetic top-header line):",
+                f"[debug]   x0={x0:7.2f} | {text!r}",
                 file=sys.stderr,
             )
-            span_items: list[tuple[float, str]] = []
-            for span in header_spans:
-                if not isinstance(span, dict):
-                    continue
-                bbox = span.get("bbox")
-                if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
-                    continue
-                span_items.append((float(bbox[0]), str(span.get("text", ""))))
-            for x0, text in sorted(span_items, key=lambda item: item[0]):
-                print(
-                    f"[debug]   x0={x0:7.2f} | {text!r}",
-                    file=sys.stderr,
-                )
 
         print(
             "[debug] Extracted corner guide words: "
@@ -490,8 +493,9 @@ class BabiniotisDictionary:
         then right column top-to-bottom. Each returned string is the plain text of
         one block.
         """
-        upper_most_y, header_lines = self._get_top_header_band_lines(page)
-        header_bottom = max(float(line["bbox"][3]) for line in header_lines)  # type: ignore[index]
+        header_band = self._get_top_header_band(page)
+        upper_most_y = header_band.upper_y
+        header_bottom = header_band.bottom_y
 
         text_blocks = [
             block
@@ -552,14 +556,11 @@ class BabiniotisDictionary:
 
         return cleaned
 
-    def _get_top_header_band_lines(
-        self, page: pymupdf.Page
-    ) -> tuple[float, list[dict[str, object]]]:
-        """Return ``(upper_most_y, header_lines)`` for the top page-header band.
+    def _get_top_header_band(self, page: pymupdf.Page) -> _TopHeaderBand:
+        """Return the top page-header band.
 
-        A "band" means all non-empty lines whose top coordinate ``y0`` falls within
-        a small tolerance of the minimum ``y0`` on the page, i.e. the same visual
-        header row across columns.
+        The band contains non-empty lines whose top coordinate is within a small
+        tolerance of the topmost line, covering the header row across both columns.
         """
         data = page.get_text("dict")
         blocks = data.get("blocks", [])
@@ -605,56 +606,32 @@ class BabiniotisDictionary:
             for line in lines_with_bbox
             if abs(float(line["bbox"][1]) - upper_most_y) < 6.0  # type: ignore[index]
         ]
-        return upper_most_y, header_lines
-
-    def _get_top_header_line(self, page: pymupdf.Page) -> dict[str, object]:
-        """Return a synthetic line containing spans from the top page-header band.
-
-        PyMuPDF coordinates use a bbox ``(x0, y0, x1, y1)`` where ``x0,y0`` is the
-        top left point and ``x1, y1`` is the right down one. The ``y`` axis grows
-        downward from the top of the page (smaller ``y0`` means visually higher on
-        the page).
-
-        A PyMuPDF "line" is one text-line object (its spans share one line position
-        within one block/column). On two-column pages, the header may be split into
-        different lines/blocks at the same vertical level: for example the left guide
-        word in the left column and the page number/right guide word in the right
-        column. A "band" here means all non-empty lines whose top coordinate ``y0``
-        falls within a small tolerance of the minimum ``y0`` on the page, i.e. the same
-        visual header row across columns. We merge spans from that band so extraction
-        can see both corner guide words.
-        """
-        upper_most_y, header_lines = self._get_top_header_band_lines(page)
 
         header_spans: list[dict[str, object]] = []
         for line in header_lines:
             spans = line.get("spans", [])
             if not isinstance(spans, list):
                 continue
-            for span in spans:
-                if isinstance(span, dict):
-                    header_spans.append(span)
+            header_spans.extend(span for span in spans if isinstance(span, dict))
 
-        # Return a synthetic "line" so existing span-based extraction can consume it.
-        return {"bbox": (0.0, upper_most_y, 0.0, 0.0), "spans": header_spans}
+        bottom_y = max(float(line["bbox"][3]) for line in header_lines)  # type: ignore[index]
+        return _TopHeaderBand(
+            upper_y=upper_most_y,
+            bottom_y=bottom_y,
+            spans=tuple(header_spans),
+        )
 
-    def _extract_corner_guide_words_from_line(
-        self, line: dict[str, object], page_bound: pymupdf.Rect
+    def _extract_corner_guide_words(
+        self, header_band: _TopHeaderBand, page_bound: pymupdf.Rect
     ) -> tuple[str | None, str | None]:
-        """Return raw (left, right) corner guide words from a header line.
+        """Return raw (left, right) corner guide words from the header band.
 
-        The page number is the centered numeric token on the same line; it is not a
+        The page number is the centered numeric token in the band; it is not a
         guide word and is discarded. The left side is the guide word for the first
         entry on the page, and the right side is the guide word for the last entry.
         """
-        spans = line.get("spans", [])
-        if not isinstance(spans, list):
-            return None, None
-
         span_items: list[dict[str, object]] = []
-        for span in spans:
-            if not isinstance(span, dict):
-                continue
+        for span in header_band.spans:
             text = str(span.get("text", ""))
             if not text.strip():
                 continue

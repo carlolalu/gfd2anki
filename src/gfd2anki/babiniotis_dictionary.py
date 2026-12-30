@@ -379,28 +379,20 @@ class BabiniotisDictionary:
                         )
 
                     # Store comparison keys so lookups compare directly against them.
-                    if raw_left_word is not None:
-                        raw_left_word = self._clean_guide_word(raw_left_word)
-                        left_comparison_key = greek.get_lexicographic_comparison_key(
-                            raw_left_word
+                    for raw_word, corner in (
+                        (raw_left_word, "l"),
+                        (raw_right_word, "r"),
+                    ):
+                        if raw_word is None:
+                            continue
+                        cleaned_word = self._clean_guide_word(raw_word)
+                        comparison_key = greek.get_lexicographic_comparison_key(
+                            cleaned_word
                         )
                         self.index_words_by_letter[letter].append(
                             CornerGuideWord(
-                                word=left_comparison_key,
-                                corner="l",
-                                page_index=page_index,
-                            )
-                        )
-
-                    if raw_right_word is not None:
-                        raw_right_word = self._clean_guide_word(raw_right_word)
-                        right_comparison_key = greek.get_lexicographic_comparison_key(
-                            raw_right_word
-                        )
-                        self.index_words_by_letter[letter].append(
-                            CornerGuideWord(
-                                word=right_comparison_key,
-                                corner="r",
+                                word=comparison_key,
+                                corner=corner,
                                 page_index=page_index,
                             )
                         )

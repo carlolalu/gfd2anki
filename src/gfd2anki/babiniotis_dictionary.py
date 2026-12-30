@@ -195,29 +195,14 @@ class BabiniotisDictionary:
         )
 
     def page_range_for_word(self, word_lookup: WordLookup) -> tuple[int, int] | None:
-        """Return the 0-based page range where *word_lookup* is expected.
+        """Return the 0-based ``(start, end_exclusive)`` page range for *word_lookup*.
 
-        The range is expressed as ``(start, end_exclusive)``, using Python/page-index
-        semantics. The lookup finds the first guide word ``ceiling_guide_word`` that
-        is lexicographically >= the lookup's comparison key.
-
-        Special cases, handled in this order:
-
-        - If no guide word is >= the lookup, return ``None``.
-        - If the lookup is the same as ``ceiling_guide_word`` and the ceiling is a
-          left-corner guide word, the word is on that page: ``(p, p + 1)``.
-        - If the lookup is the same as ``ceiling_guide_word`` and the ceiling is a
-          right-corner guide word, the word may spill onto the next page:
-          ``(p, p + 2)``.
-
-        Otherwise the lookup lies between ``floor_guide_word`` (the guide word
-        immediately before the ceiling) and ``ceiling_guide_word``, so the range is
-        ``(floor.page_index, ceiling.page_index + 1)``. If the ceiling is the first
-        guide word of the letter section, the section's first page is used as the
-        floor.
-
-        Comparisons use the precomputed comparison keys, so "same word" ignores
-        diacritics, case and final sigma.
+        The range is anchored on the first guide word whose comparison key is >=
+        ``word_lookup.comparison_key``. An exact left-corner match occupies one page;
+        an exact right-corner match may continue onto the next page. A lookup before
+        the first guide word starts at the section's first page, and a lookup after
+        the last guide word returns ``None``. Comparisons use precomputed comparison
+        keys, ignoring case, diacritics, and final sigma.
         """
         comparison_key = word_lookup.comparison_key
         if not comparison_key:
@@ -237,12 +222,10 @@ class BabiniotisDictionary:
         section_start_index, _section_end_index = self.page_range_for_letter(initial)
         guide_words = self.index_words_by_letter[initial]
 
-        # Advance while the lookup is strictly after the current guide word.
         index = 0
         while index < len(guide_words) and guide_words[index].word < comparison_key:
             index += 1
 
-        # No guide word is >= the lookup: it is after the last guide word.
         if index >= len(guide_words):
             return None
 
@@ -438,10 +421,7 @@ class BabiniotisDictionary:
         raw_left_word: str | None,
         raw_right_word: str | None,
     ) -> None:
-        """Print diagnostic details for a page with missing corner guide words.
-
-        The output is emitted only when *debug* is enabled.
-        """
+        """Print diagnostic details for a page with missing corner guide words."""
 
         page_height = float(page.rect.height)
         y_max = page_height / 6.0
@@ -495,12 +475,10 @@ class BabiniotisDictionary:
         )
 
     def page_block_texts(self, page: pymupdf.Page) -> list[str]:
-        """Return body block texts in reading order.
+        """Return body block texts in reading order, excluding the header band.
 
-        The header band (page number and corner guide words) is stripped. The
-        remaining text blocks are ordered as two columns: left column top-to-bottom,
-        then right column top-to-bottom. Each returned string is the plain text of
-        one block.
+        Blocks are ordered by left column top-to-bottom, then right column
+        top-to-bottom.
         """
         header_band = self._get_top_header_band(page)
         upper_most_y = header_band.upper_y
@@ -533,12 +511,7 @@ class BabiniotisDictionary:
         return [self.block_text(block) for block in (*left, *right)]
 
     def block_text(self, block: tuple[object, ...]) -> str:
-        """Return a block's plain text, forgetting span/layout information.
-
-        Expects a PyMuPDF text block tuple from ``page.get_text("blocks")``:
-        ``(x0, y0, x1, y1, text, block_no, block_type)``.
-        Line-break hyphenation is united so split words are restored.
-        """
+        """Return a PyMuPDF text block's plain text, joining hyphenated line breaks."""
         text = str(block[4]).replace("\r\n", "\n").replace("\r", "\n")
         # Soft hyphen (U+00AD) before a line break.
         text = re.sub(r"\u00ad\s*\n\s*", "", text)

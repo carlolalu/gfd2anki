@@ -296,7 +296,7 @@ class BabiniotisDictionary:
                 for block_text in self.page_block_texts(page):
                     flat.append(greek.get_greek_nfc_normalised(block_text))
 
-        global_haystack = "\n".join(str(item) for item in flat)
+        global_haystack = " ".join(flat)
         pattern = re.compile(rf"(?<!\S){re.escape(searched_word)}")
         occurrences = [match.start() for match in pattern.finditer(global_haystack)]
 

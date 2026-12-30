@@ -345,7 +345,7 @@ class BabiniotisDictionary:
 
                     if raw_left_word is None and raw_right_word is None:
                         if debug:
-                            self.__craft_debug_output(
+                            self.__print_debug_diagnostics(
                                 page=page,
                                 header_line=header_line,
                                 letter=letter,
@@ -398,7 +398,7 @@ class BabiniotisDictionary:
                             )
                         )
 
-    def __print_debug_output(
+    def __print_debug_diagnostics(
         self,
         *,
         page: pymupdf.Page,

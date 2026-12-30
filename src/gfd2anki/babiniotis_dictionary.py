@@ -85,6 +85,37 @@ class _TopHeaderBand:
     spans: tuple[dict[str, object], ...]
 
 
+def _get_page_text_lines(
+    page: pymupdf.Page,
+) -> list[tuple[dict[str, object], str]]:
+    """Return non-empty PyMuPDF text lines and their joined span text."""
+    data = page.get_text("dict")
+    blocks = data.get("blocks", [])
+    if not isinstance(blocks, list):
+        raise TypeError("Unexpected PyMuPDF page structure: missing blocks list")
+
+    text_lines: list[tuple[dict[str, object], str]] = []
+    for block in blocks:
+        if not isinstance(block, dict):
+            continue
+        block_lines = block.get("lines", [])
+        if not isinstance(block_lines, list):
+            continue
+        for line in block_lines:
+            if not isinstance(line, dict):
+                continue
+            spans = line.get("spans", [])
+            if not isinstance(spans, list):
+                continue
+            line_text = "".join(
+                str(span.get("text", "")) for span in spans if isinstance(span, dict)
+            ).strip()
+            if line_text:
+                text_lines.append((line, line_text))
+
+    return text_lines
+
+
 class BabiniotisDictionary:
     """Helper for retrieving information from a Babiniotis dictionary PDF."""
 
@@ -426,28 +457,14 @@ class BabiniotisDictionary:
             file=sys.stderr,
         )
 
-        data = page.get_text("dict")
         lines: list[tuple[float, float, str]] = []
-        for block in data.get("blocks", []):
-            if not isinstance(block, dict):
+        for line, text in _get_page_text_lines(page):
+            bbox = line.get("bbox")
+            if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
                 continue
-            for line in block.get("lines", []):
-                if not isinstance(line, dict):
-                    continue
-                spans = line.get("spans", [])
-                if not isinstance(spans, list):
-                    continue
-                text = "".join(
-                    str(span.get("text", ""))
-                    for span in spans
-                    if isinstance(span, dict)
-                ).strip()
-                bbox = line.get("bbox")
-                if not text or not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
-                    continue
-                y0, x0 = float(bbox[1]), float(bbox[0])
-                if y0 <= y_max:
-                    lines.append((y0, x0, text))
+            y0, x0 = float(bbox[1]), float(bbox[0])
+            if y0 <= y_max:
+                lines.append((y0, x0, text))
 
         for y0, x0, text in sorted(lines, key=lambda t: (t[0], t[1])):
             print(
@@ -554,37 +571,12 @@ class BabiniotisDictionary:
         The band contains non-empty lines whose top coordinate is within a small
         tolerance of the topmost line, covering the header row across both columns.
         """
-        data = page.get_text("dict")
-        blocks = data.get("blocks", [])
-        if not isinstance(blocks, list):
-            raise TypeError("Unexpected PyMuPDF page structure: missing blocks list")
-
-        lines: list[dict[str, object]] = []
-        for block in blocks:
-            if not isinstance(block, dict):
-                continue
-            block_lines = block.get("lines", [])
-            if not isinstance(block_lines, list):
-                continue
-            for line in block_lines:
-                if not isinstance(line, dict):
-                    continue
-                spans = line.get("spans", [])
-                if not isinstance(spans, list):
-                    continue
-                line_text = "".join(
-                    str(span.get("text", ""))
-                    for span in spans
-                    if isinstance(span, dict)
-                ).strip()
-                if line_text:
-                    lines.append(line)
-
-        if not lines:
+        text_lines = _get_page_text_lines(page)
+        if not text_lines:
             raise ValueError("No non-empty lines found on page")
 
         lines_with_bbox: list[dict[str, object]] = []
-        for line in lines:
+        for line, _ in text_lines:
             bbox = line.get("bbox")
             if isinstance(bbox, (list, tuple)) and len(bbox) == 4:
                 lines_with_bbox.append(line)

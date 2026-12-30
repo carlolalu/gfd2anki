@@ -309,7 +309,7 @@ class BabiniotisDictionary:
         )
         end_markers = ("1.", "}")
 
-        max_candidates = 5
+        max_candidates = 8
         min_candidate_length = 4
         max_candidate_length = 150
         for index, occ in enumerate(occurrences):
@@ -340,11 +340,13 @@ class BabiniotisDictionary:
             ]
             morph_end = min(end_candidates) if end_candidates else next_occ
             candidate = global_haystack[morph_start:morph_end].strip()
-            if (
-                len(candidate) < min_candidate_length
-                or len(candidate) > max_candidate_length
-            ):
+
+            if len(candidate) < min_candidate_length:
                 continue
+
+            if len(candidate) > max_candidate_length:
+                candidate = candidate[0:max_candidate_length]
+
             candidates.append(candidate)
 
         return " !!NEXT!! ".join(candidates)
